@@ -1,5 +1,18 @@
 # Orbit Coins
 
+<p align="center">
+  <img src="images/alien.png" height="72" alt="ยานเอเลี่ยน">
+  <img src="images/coins.png" height="48" alt="เหรียญทอง">
+  <img src="images/bonus_coin.png" height="48" alt="เหรียญโบนัส">
+  <img src="images/rainbow_coin.png" height="48" alt="เหรียญสายรุ้ง">
+  <img src="images/fake_coin.png" height="48" alt="เหรียญปลอม">
+</p>
+<p align="center">
+  <a href="https://www.python.org/"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/python/python-original.svg" height="56" alt="Python"></a>
+  &nbsp;&nbsp;&nbsp;
+  <a href="https://www.pygame.org/"><img src="https://www.pygame.org/docs/_static/pygame_logo.png" height="56" alt="pygame"></a>
+</p>
+
 เกมเก็บเหรียญในอวกาศ เขียนด้วย Python และ Pygame Zero ผู้เล่นบังคับยานเอเลี่ยนไปทางซ้ายและขวาเพื่อรับเหรียญทองที่ตกลงมา พร้อมกับหลบเหรียญปลอมสีแดง ยิ่งรับได้ต่อเนื่อง คะแนนก็ยิ่งคูณสูงขึ้น และเกมจะยากขึ้นตามเลเวล
 
 ## สารบัญ
@@ -76,10 +89,10 @@ py -3.13 my_game.py
 
 | สิ่งของ | เมื่อรับได้ | เมื่อปล่อยตกพื้น |
 |---|---|---|
-| เหรียญทอง | ได้ 1 คะแนน | เสียชีวิต 1 ดวง และตัวคูณลดลง 1 ขั้น |
-| เหรียญปลอมสีแดง | เสีย 1 คะแนน และคอมโบหายทั้งหมด | ไม่มีผล |
-| เหรียญโบนัส (ตั้งแต่เลเวล 4) | ได้ 3 คะแนน | ไม่มีผล |
-| เหรียญสายรุ้ง (ตั้งแต่เลเวล 7) | ได้ 10 คะแนน และเข้าสู่ช่วง [Frenzy](#คะแนนพิเศษ) | ไม่มีผล |
+| <img src="images/coins.png" height="24" alt=""> เหรียญทอง | ได้ 1 คะแนน | เสียชีวิต 1 ดวง และตัวคูณลดลง 1 ขั้น |
+| <img src="images/fake_coin.png" height="24" alt=""> เหรียญปลอมสีแดง | เสีย 1 คะแนน และคอมโบหายทั้งหมด | ไม่มีผล |
+| <img src="images/bonus_coin.png" height="24" alt=""> เหรียญโบนัส (ตั้งแต่เลเวล 4) | ได้ 3 คะแนน | ไม่มีผล |
+| <img src="images/rainbow_coin.png" height="24" alt=""> เหรียญสายรุ้ง (ตั้งแต่เลเวล 7) | ได้ 10 คะแนน และเข้าสู่ช่วง [Frenzy](#คะแนนพิเศษ) | ไม่มีผล |
 
 คะแนนในตารางยังไม่รวมตัวคูณ ส่วนค่าปรับจากเหรียญปลอมคือ 1 คะแนนเสมอ การชนเหรียญปลอมไม่ทำให้เสียชีวิต จึงจบเกมได้ทางเดียวคือปล่อยเหรียญทองตกจนชีวิตหมด
 
@@ -155,11 +168,11 @@ py -3.13 my_game.py
 | Score | คะแนนรอบปัจจุบัน ติดลบได้ | `game.scores.score` |
 | Best score | คะแนนสูงสุดที่เคยทำได้ | `game.scores.best_score` |
 | Lives | ชีวิตที่เหลือ 0 ถึง 5 | `game.stats.lives` |
-| Level | เลเวลปัจจุบัน | `game.level` |
+| <img src="images/result_level.png" height="24" alt=""> Level | เลเวลปัจจุบัน | `game.level` |
 | Combo | ตัวคูณปัจจุบัน x1 ถึง x5 | `game.stats.combo.multiplier` |
-| Gold | เหรียญทองที่รับได้ในรอบนี้ | `game.stats.gold_coins_caught` |
-| Perfect | จำนวนครั้งที่รับแบบ Perfect | `game.stats.perfect_catches` |
-| Best combo | จำนวนเหรียญที่รับติดต่อกันได้มากที่สุดในรอบ | `game.stats.combo.best_streak` |
+| <img src="images/result_gold.png" height="24" alt=""> Gold | เหรียญทองที่รับได้ในรอบนี้ | `game.stats.gold_coins_caught` |
+| <img src="images/result_perfect.png" height="24" alt=""> Perfect | จำนวนครั้งที่รับแบบ Perfect | `game.stats.perfect_catches` |
+| <img src="images/result_combo.png" height="24" alt=""> Best combo | จำนวนเหรียญที่รับติดต่อกันได้มากที่สุดในรอบ | `game.stats.combo.best_streak` |
 
 คะแนนสูงสุดบันทึกลงไฟล์ `best_score.json` ตอนจบเกม ถ้าปิดเกมกลางรอบจะไม่ถูกบันทึก ลบไฟล์นี้เมื่อต้องการเริ่มนับใหม่
 
