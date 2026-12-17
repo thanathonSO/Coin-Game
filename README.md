@@ -195,14 +195,14 @@ py -3.13 my_game.py
 
 | ค่า | ความหมาย | ที่เก็บในโค้ด |
 |---|---|---|
-| Score | คะแนนรอบปัจจุบัน ติดลบได้ | `game.scores.score` |
-| Best score | คะแนนสูงสุดที่เคยทำได้ | `game.scores.best_score` |
-| Lives | ชีวิตที่เหลือ 0 ถึง 5 | `game.stats.lives` |
-| <img src="images/result_level.png" height="24" alt=""> Level | เลเวลปัจจุบัน | `game.level` |
-| Combo | ตัวคูณปัจจุบัน x1 ถึง x5 | `game.stats.combo.multiplier` |
-| <img src="images/result_gold.png" height="24" alt=""> Gold | เหรียญทองที่รับได้ในรอบนี้ | `game.stats.gold_coins_caught` |
-| <img src="images/result_perfect.png" height="24" alt=""> Perfect | จำนวนครั้งที่รับแบบ Perfect | `game.stats.perfect_catches` |
-| <img src="images/result_combo.png" height="24" alt=""> Best combo | จำนวนเหรียญที่รับติดต่อกันได้มากที่สุดในรอบ | `game.stats.combo.best_streak` |
+| Score | คะแนนรอบปัจจุบัน ติดลบได้ | [`game.scores.score`](orbit_coins/core/round_state.py#L15) |
+| Best score | คะแนนสูงสุดที่เคยทำได้ | [`game.scores.best_score`](orbit_coins/core/round_state.py#L14) |
+| Lives | ชีวิตที่เหลือ 0 ถึง 5 | [`game.stats.lives`](orbit_coins/core/round_state.py#L38) |
+| <img src="images/result_level.png" height="24" alt=""> Level | เลเวลปัจจุบัน | [`game.level`](orbit_coins/core/game.py#L72) |
+| Combo | ตัวคูณปัจจุบัน x1 ถึง x5 | [`game.stats.combo.multiplier`](orbit_coins/core/combo.py#L17) |
+| <img src="images/result_gold.png" height="24" alt=""> Gold | เหรียญทองที่รับได้ในรอบนี้ | [`game.stats.gold_coins_caught`](orbit_coins/core/round_state.py#L39) |
+| <img src="images/result_perfect.png" height="24" alt=""> Perfect | จำนวนครั้งที่รับแบบ Perfect | [`game.stats.perfect_catches`](orbit_coins/core/round_state.py#L40) |
+| <img src="images/result_combo.png" height="24" alt=""> Best combo | จำนวนเหรียญที่รับติดต่อกันได้มากที่สุดในรอบ | [`game.stats.combo.best_streak`](orbit_coins/core/combo.py#L14) |
 
 คะแนนสูงสุดบันทึกลงไฟล์ `best_score.json` ตอนจบเกม ถ้าปิดเกมกลางรอบจะไม่ถูกบันทึก ลบไฟล์นี้เมื่อต้องการเริ่มนับใหม่
 
