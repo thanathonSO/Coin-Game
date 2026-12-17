@@ -313,8 +313,8 @@ pylint my_game.py orbit_coins
 <table align="center">
   <tr>
     <td align="center" width="200">
-      <a href="https://chatgpt.com/"><img src="https://github.com/openai.png" height="56" alt="โลโก้ OpenAI"></a><br>
-      <b>ChatGPT</b><br>
+      <a href="https://openai.com/codex/"><img src="https://github.com/openai.png" height="56" alt="โลโก้ OpenAI"></a><br>
+      <b>Codex (ChatGPT)</b><br>
       <sub>Sol 6.2</sub>
     </td>
     <td align="center" width="200">
