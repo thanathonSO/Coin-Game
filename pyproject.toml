@@ -1,0 +1,14 @@
+[tool.pylint.main]
+# pygame is a compiled extension, so pylint must import it to see its names.
+extension-pkg-allow-list = ["pygame"]
+# Pygame Zero injects `screen` into the entry script.
+additional-builtins = ["screen"]
+
+[tool.pylint.format]
+max-line-length = 88
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "SIM", "ARG", "N", "UP", "C4", "RET", "RUF", "PLR0915", "C901"]
