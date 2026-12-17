@@ -17,6 +17,7 @@
 
 ## สารบัญ
 
+- [ตัวอย่างเกม](#ตัวอย่างเกม)
 - [การติดตั้งและเปิดเกม](#การติดตั้งและเปิดเกม)
 - [ปุ่มควบคุม](#ปุ่มควบคุม)
 - [กติกา](#กติกา)
@@ -38,6 +39,35 @@
   - [orbit_coins/services/ งานสนับสนุน](#orbit_coinsservices-งานสนับสนุน)
   - [ไฟล์ประกอบ](#ไฟล์ประกอบ)
 - [สำหรับผู้ที่จะแก้โค้ด](#สำหรับผู้ที่จะแก้โค้ด)
+
+## ตัวอย่างเกม
+
+<p align="center">
+  <img src="docs/screenshots/gameplay.gif" width="480" alt="ภาพเคลื่อนไหวขณะเล่น">
+</p>
+
+คุณคือนักบินเอเลี่ยนที่ออกเก็บเหรียญทองในวงโคจร ช่วงแรกมีเหรียญตกให้รับสบาย ๆ พอเลเวลสูงขึ้น เหรียญจะตกเร็วขึ้น เหรียญปลอมจะมากขึ้น และจะมีพายุกับฝนดาวหางเข้ามาเป็นระยะ
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/screenshots/menu.png" alt="หน้าแรก"><br><sub>หน้าแรก</sub></td>
+    <td align="center" width="50%"><img src="docs/screenshots/play.png" alt="เก็บเหรียญและสะสมคอมโบ"><br><sub>เก็บเหรียญและสะสมคอมโบ</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/screenshots/rush.png" alt="Bonus Rush พลาดได้ไม่เสียชีวิต"><br><sub>Bonus Rush พลาดได้ไม่เสียชีวิต</sub></td>
+    <td align="center" width="50%"><img src="docs/screenshots/warning.png" alt="คำเตือนก่อนเกิดเหตุการณ์พิเศษ"><br><sub>คำเตือนก่อนเกิดเหตุการณ์พิเศษ</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/screenshots/storm.png" alt="Decoy Storm เหรียญปลอมตกถี่"><br><sub>Decoy Storm เหรียญปลอมตกถี่</sub></td>
+    <td align="center" width="50%"><img src="docs/screenshots/sweep.png" alt="Comet Sweep ลอดช่องว่างให้ทัน"><br><sub>Comet Sweep ลอดช่องว่างให้ทัน</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/screenshots/pause.png" alt="พักเกม"><br><sub>พักเกม</sub></td>
+    <td align="center" width="50%"><img src="docs/screenshots/results.png" alt="สรุปผลหลังจบรอบ"><br><sub>สรุปผลหลังจบรอบ</sub></td>
+  </tr>
+</table>
+
+[กลับไปสารบัญ](#สารบัญ)
 
 ## การติดตั้งและเปิดเกม
 
@@ -258,6 +288,7 @@ py -3.13 my_game.py
 | [`images/`](images/) | รูปยาน เหรียญ พื้นหลัง และไอคอนหน้าสรุปผล |
 | [`sounds/`](sounds/) | เสียงประกอบ |
 | [`fonts/`](fonts/) | ฟอนต์ Barlow พร้อมสัญญาอนุญาต (OFL) |
+| `docs/screenshots/` | ภาพตัวอย่างเกมที่ใช้ใน README |
 
 [กลับไปสารบัญ](#สารบัญ)
 
