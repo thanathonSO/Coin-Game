@@ -1,5 +1,18 @@
 # Orbit Coins
 
+<p align="center">
+  <img src="images/alien.png" height="72" alt="ยานเอเลี่ยน">
+  <img src="images/coins.png" height="48" alt="เหรียญทอง">
+  <img src="images/bonus_coin.png" height="48" alt="เหรียญโบนัส">
+  <img src="images/rainbow_coin.png" height="48" alt="เหรียญสายรุ้ง">
+  <img src="images/fake_coin.png" height="48" alt="เหรียญปลอม">
+</p>
+<p align="center">
+  <a href="https://www.python.org/"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/python/python-original.svg" height="56" alt="Python"></a>
+  &nbsp;&nbsp;&nbsp;
+  <a href="https://www.pygame.org/"><img src="https://www.pygame.org/docs/_static/pygame_logo.png" height="56" alt="pygame"></a>
+</p>
+
 เกมอาร์เคดอวกาศที่เขียนด้วย Python และ Pygame Zero บังคับยานรับเหรียญทองทำคอมโบ หลบเหรียญปลอม และพายานลอดคลื่นดาวตก
 
 <p align="center">
