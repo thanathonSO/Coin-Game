@@ -6,13 +6,20 @@ from enum import Enum, auto
 from functools import cache, lru_cache, partial
 from math import sin
 
-from pgzero.loaders import images
 from pygame import Rect, Surface
-from pygame.draw import circle, line, lines, polygon, rect
 
 from orbit_coins.core.events import CoinEvent
 from orbit_coins.core.game import LEVEL_BANNER_SECONDS, CoinGame
+from orbit_coins.graphics.art import art
 from orbit_coins.graphics.easing import clamp
+from orbit_coins.graphics.shapes import (
+    circle,
+    line,
+    lines,
+    polygon,
+    rect,
+    register_canvas_surface,
+)
 
 SCREEN_COLOR = (21, 52, 73)
 PUPIL_COLOR = (70, 140, 150)
@@ -135,7 +142,8 @@ def _is_blink_time(visual_time: float) -> bool:
 
 @cache
 def _blank_alien() -> Surface:
-    sprite = images.alien.copy()
+    sprite = art("alien").copy()
+    register_canvas_surface(sprite)
     for area in ERASED_AREAS:
         rect(sprite, SCREEN_COLOR, area)
     return sprite
@@ -145,6 +153,7 @@ def _blank_alien() -> Surface:
 def alien_sprite(face: Face) -> Surface:
     """Paint the alien with this face."""
     sprite = _blank_alien().copy()
+    register_canvas_surface(sprite)
     paint_eyes, paint_mouth = _PAINTERS[face.mood]
     paint_eyes(sprite, face)
     paint_mouth(sprite, face)

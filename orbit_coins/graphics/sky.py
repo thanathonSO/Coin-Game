@@ -7,15 +7,16 @@ from typing import NamedTuple
 
 import numpy as np
 from pgzero.loaders import images
-from pgzero.screen import Screen
 from pygame import SRCALPHA, Rect, Surface
 from pygame.surfarray import array3d, array_alpha, blit_array, pixels_alpha
 from pygame.transform import smoothscale
 
 from orbit_coins.config import PLAYFIELD_BOTTOM, WINDOW_WIDTH
 from orbit_coins.core.levels import is_rush_level
+from orbit_coins.graphics.canvas import Canvas
 from orbit_coins.graphics.easing import clamp, smoothstep
 from orbit_coins.graphics.surfaces import scaled_to_cover
+from orbit_coins.services.display import RENDER_SCALE
 
 SKY_SIZE = (WINDOW_WIDTH, PLAYFIELD_BOTTOM)
 PLANET_CENTER = (541, 305)
@@ -84,7 +85,7 @@ _STARS = _scatter_stars()
 
 def prepare_sky() -> None:
     """Build the cached art before it is needed."""
-    _backdrop()
+    _hires_backdrop()
     _moon_emergence()
     _moon_in_shadow()
     _nebula_frames()
@@ -95,10 +96,10 @@ def prepare_sky() -> None:
 
 
 def draw_sky(
-    screen: Screen, elapsed_seconds: float, level: int, transition_progress: float
+    screen: Canvas, elapsed_seconds: float, level: int, transition_progress: float
 ) -> None:
     """Draw the sky for this level and moment."""
-    screen.blit(_backdrop(), (0, 0))
+    screen.blit_hires(_hires_backdrop(), (0, 0))
     moonrise = _event_progress(level, MOONRISE_LEVEL, transition_progress)
     nebula = _event_progress(level, NEBULA_LEVEL, transition_progress)
     transit = _event_progress(level, TRANSIT_LEVEL, transition_progress)
@@ -111,16 +112,25 @@ def draw_sky(
     _draw_level_tint(screen, level, transition_progress)
 
 
-def _draw_level_tint(screen: Screen, level: int, transition_progress: float) -> None:
+def _draw_level_tint(screen: Canvas, level: int, transition_progress: float) -> None:
+    previous_tint = _level_tint(level - 1)
+    current_tint = _level_tint(level)
+    if previous_tint == current_tint:
+        if current_tint is not None:
+            _blit_tint(screen, current_tint, TINT_ALPHA)
+        return
     fade_in = smoothstep(transition_progress)
-    for tint, strength in (
-        (_level_tint(level - 1), 1 - fade_in),
-        (_level_tint(level), fade_in),
-    ):
-        if tint is not None and strength > 0:
-            overlay = _tint_overlay(tint)
-            overlay.set_alpha(round(255 * strength))
-            screen.blit(overlay, (0, 0))
+    if previous_tint is not None:
+        _blit_tint(screen, previous_tint, round(TINT_ALPHA * (1 - fade_in)))
+    if current_tint is not None:
+        _blit_tint(screen, current_tint, round(TINT_ALPHA * fade_in))
+
+
+def _blit_tint(screen: Canvas, tint: tuple[int, int, int], alpha: int) -> None:
+    if alpha:
+        overlay = _tint_overlay(tint)
+        overlay.set_alpha(alpha)
+        screen.blit_hires(overlay, (0, 0))
 
 
 def _level_tint(level: int) -> tuple[int, int, int] | None:
@@ -136,8 +146,8 @@ def _level_tint(level: int) -> tuple[int, int, int] | None:
 
 @cache
 def _tint_overlay(tint: tuple[int, int, int]) -> Surface:
-    overlay = Surface(SKY_SIZE, SRCALPHA)
-    overlay.fill((*tint, TINT_ALPHA))
+    overlay = Surface((SKY_SIZE[0] * RENDER_SCALE, SKY_SIZE[1] * RENDER_SCALE))
+    overlay.fill(tint)
     return overlay
 
 
@@ -150,7 +160,7 @@ def _event_progress(level: int, event_level: int, progress: float) -> float:
 
 
 def _draw_stars(
-    screen: Screen, elapsed_seconds: float, level: int, transition_progress: float
+    screen: Canvas, elapsed_seconds: float, level: int, transition_progress: float
 ) -> None:
     for star in _STARS:
         appearance = smoothstep(level - star.unlock_level + transition_progress)
@@ -173,7 +183,7 @@ def _star_x(star: Star, elapsed_seconds: float) -> float:
     return (star.x - drift + STAR_WRAP_MARGIN) % wrap_width - STAR_WRAP_MARGIN
 
 
-def _blit_star(screen: Screen, star: Star, x: float, brightness: float) -> None:
+def _blit_star(screen: Canvas, star: Star, x: float, brightness: float) -> None:
     sprite = _star_sprite(star.layer)
     radius = STAR_SPRITE_SIZE // 2
     left_pixel = floor(x)
@@ -207,7 +217,7 @@ def _ring_radius(
     return np.hypot(ring_x / RING_SEMI_AXES[0], ring_y / RING_SEMI_AXES[1])
 
 
-def _draw_nebula(screen: Screen, progress: float, elapsed_seconds: float) -> None:
+def _draw_nebula(screen: Canvas, progress: float, elapsed_seconds: float) -> None:
     if progress <= 0:
         return
     position = smoothstep((progress - 0.08) / 0.92)
@@ -216,7 +226,7 @@ def _draw_nebula(screen: Screen, progress: float, elapsed_seconds: float) -> Non
     _draw_frames(screen, frames, position, intensity)
 
 
-def _draw_ring_light(screen: Screen, progress: float) -> None:
+def _draw_ring_light(screen: Canvas, progress: float) -> None:
     if progress <= 0:
         return
     rise = smoothstep((progress - 0.16) / 0.39)
@@ -226,7 +236,7 @@ def _draw_ring_light(screen: Screen, progress: float) -> None:
     screen.blit(light, RING_BOUNDS)
 
 
-def _draw_moon(screen: Screen, moonrise: float, transit: float) -> None:
+def _draw_moon(screen: Canvas, moonrise: float, transit: float) -> None:
     if moonrise <= 0:
         return
     if moonrise < 1:
@@ -250,7 +260,7 @@ def _draw_moon(screen: Screen, moonrise: float, transit: float) -> None:
 
 
 def _draw_stellar_flare(
-    screen: Screen, progress: float, elapsed_seconds: float
+    screen: Canvas, progress: float, elapsed_seconds: float
 ) -> None:
     if progress <= 0:
         return
@@ -261,7 +271,7 @@ def _draw_stellar_flare(
 
 
 def _draw_frames(
-    screen: Screen,
+    screen: Canvas,
     frames: tuple[tuple[Surface, Rect], ...],
     position: float,
     intensity: float,
@@ -418,8 +428,17 @@ def _stellar_bloom() -> tuple[tuple[Surface, Rect], ...]:
 
 @cache
 def _backdrop() -> Surface:
+    return _cover_artwork(1)
+
+
+@cache
+def _hires_backdrop() -> Surface:
+    return _cover_artwork(RENDER_SCALE)
+
+
+def _cover_artwork(scale: int) -> Surface:
     artwork = images.playfield_backdrop
-    bounds = Rect((0, 0), SKY_SIZE)
+    bounds = Rect(0, 0, SKY_SIZE[0] * scale, SKY_SIZE[1] * scale)
     cover = scaled_to_cover(artwork, bounds.size)
     backdrop = Surface(bounds.size).convert()
     backdrop.blit(cover, cover.get_rect(center=bounds.center))

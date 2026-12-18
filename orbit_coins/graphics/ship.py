@@ -2,9 +2,7 @@
 
 from math import cos, radians, sin, tau
 
-from pgzero.screen import Screen
 from pygame import BLEND_RGB_ADD, Rect, Surface
-from pygame.draw import ellipse
 from pygame.transform import rotozoom, smoothscale
 
 from orbit_coins.config import DECK_TOP, PLAYFIELD_BOTTOM
@@ -12,13 +10,16 @@ from orbit_coins.core.events import CoinEvent
 from orbit_coins.core.game import CoinGame
 from orbit_coins.core.player import PLAYER_SPEED_PIXELS_PER_SECOND
 from orbit_coins.graphics.alien_face import alien_sprite, face_for
+from orbit_coins.graphics.canvas import Canvas
 from orbit_coins.graphics.feedback import (
     feedback_age,
     feedback_strength,
     perfect_flash_strength,
 )
 from orbit_coins.graphics.palette import COMBO_TINTS
+from orbit_coins.graphics.shapes import ellipse
 from orbit_coins.graphics.thruster import draw_thruster
+from orbit_coins.services.display import RENDER_SCALE
 
 CATCH_SQUASH_SECONDS = 0.28
 CATCH_SQUASH_AMOUNT = 0.2
@@ -34,7 +35,7 @@ NOZZLE_INSET = 4
 
 
 def draw_ship(
-    screen: Screen, game: CoinGame, player_x: float, visual_time: float
+    screen: Canvas, game: CoinGame, player_x: float, visual_time: float
 ) -> None:
     """Draw the ship with its face, tilt and thrusters."""
     velocity_ratio = game.player.velocity_x / PLAYER_SPEED_PIXELS_PER_SECOND
@@ -45,10 +46,12 @@ def draw_ship(
     face = _flashed(face, perfect_flash_strength(game.feedback))
     tilt_degrees = -13 * velocity_ratio
     sprite = rotozoom(face, tilt_degrees, 1)
-    sprite_rect = sprite.get_rect(midbottom=(ship_x, ship_bottom))
+    sprite_rect = sprite.get_rect(
+        midbottom=(ship_x * RENDER_SCALE, ship_bottom * RENDER_SCALE)
+    )
     nozzles = _rotated_nozzles(face.get_height(), sprite_rect.center, tilt_degrees)
     _draw_thrusters(screen, game, nozzles, velocity_ratio, visual_time)
-    screen.blit(sprite, sprite_rect.topleft)
+    screen.blit_native(sprite, sprite_rect.topleft)
 
 
 def _ship_anchor(
@@ -68,18 +71,18 @@ def _rotated_nozzles(
 ) -> list[tuple[int, int]]:
     """Where the two engine pods end up once the sprite is tilted about its center."""
     angle = radians(tilt_degrees)
-    pod_y = face_height / 2 - NOZZLE_INSET
+    pod_y = face_height / 2 - NOZZLE_INSET * RENDER_SCALE
     return [
         (
             round(sprite_center[0] + pod_x * cos(angle) + pod_y * sin(angle)),
             round(sprite_center[1] - pod_x * sin(angle) + pod_y * cos(angle)),
         )
-        for pod_x in (-POD_OFFSET_X, POD_OFFSET_X)
+        for pod_x in (-POD_OFFSET_X * RENDER_SCALE, POD_OFFSET_X * RENDER_SCALE)
     ]
 
 
 def _draw_thrusters(
-    screen: Screen,
+    screen: Canvas,
     game: CoinGame,
     nozzles: list[tuple[int, int]],
     velocity_ratio: float,
@@ -92,7 +95,7 @@ def _draw_thrusters(
     tint = COMBO_TINTS[tier]
     for side, nozzle in enumerate(nozzles):
         flicker = sin(visual_time * 41 + side * 2.1) * sin(visual_time * 23 + side)
-        room_below = PLAYFIELD_BOTTOM - 1 - nozzle[1]
+        room_below = PLAYFIELD_BOTTOM - 1 - nozzle[1] / RENDER_SCALE
         draw_thruster(
             screen.surface,
             nozzle,

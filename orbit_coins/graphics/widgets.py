@@ -5,12 +5,13 @@ from enum import Enum, auto
 from math import exp
 from typing import NamedTuple
 
-from pgzero.screen import Screen
 from pygame import Color, Rect, Surface
-from pygame.draw import line, polygon, rect
 
 from orbit_coins.config import CENTER_X
+from orbit_coins.graphics.canvas import Canvas
+from orbit_coins.graphics.event_icons import EventIcon, draw_event_icon
 from orbit_coins.graphics.palette import LIGHT_TEXT, METER_TRACK, TEXT_OUTLINE
+from orbit_coins.graphics.shapes import line, polygon, rect
 from orbit_coins.services.audio import play_sound
 from orbit_coins.services.typography import DISPLAY_FONT, UI_FONT
 
@@ -50,7 +51,7 @@ class BannerLine(NamedTuple):
 
 
 def angled_panel(
-    screen: Screen,
+    screen: Canvas,
     bounds: Rect,
     fill: Color | str,
     border: Color | str,
@@ -85,12 +86,20 @@ def draw_meter(
 
 
 def draw_banner_line(
-    screen: Screen, banner: BannerLine, arrival: float, alpha: float
+    screen: Canvas,
+    banner: BannerLine,
+    arrival: float,
+    alpha: float,
+    *,
+    icon: EventIcon | None = None,
 ) -> None:
     """Draw one line of an announcement that rises into place as it arrives."""
+    center_y = banner.top + round(BANNER_RISE_PIXELS * (1 - arrival))
+    if icon is not None:
+        draw_event_icon(screen, icon, (CENTER_X, center_y - 50), 44, alpha)
     screen.draw.text(
         banner.text,
-        center=(CENTER_X, banner.top + round(BANNER_RISE_PIXELS * (1 - arrival))),
+        center=(CENTER_X, center_y),
         fontname=DISPLAY_FONT,
         fontsize=banner.fontsize,
         color=banner.color,
@@ -101,7 +110,7 @@ def draw_banner_line(
 
 
 def draw_shortcut(
-    screen: Screen, left: int, center_y: int, keys: tuple[str, ...], label: str
+    screen: Canvas, left: int, center_y: int, keys: tuple[str, ...], label: str
 ) -> None:
     """Draw key caps followed by what they do."""
     for key in keys:
@@ -117,7 +126,7 @@ def draw_shortcut(
     )
 
 
-def _draw_keycap(screen: Screen, keycap: Rect, key: str) -> None:
+def _draw_keycap(screen: Canvas, keycap: Rect, key: str) -> None:
     rect(screen.surface, "#182841", keycap, border_radius=4)
     rect(screen.surface, "#435d80", keycap, width=1, border_radius=4)
     if key in ("←", "→"):
@@ -128,7 +137,7 @@ def _draw_keycap(screen: Screen, keycap: Rect, key: str) -> None:
     )
 
 
-def _draw_arrow(screen: Screen, center: tuple[int, int], direction: int) -> None:
+def _draw_arrow(screen: Canvas, center: tuple[int, int], direction: int) -> None:
     center_x, center_y = center
     tip = (center_x + 4 * direction, center_y)
     line(screen.surface, KEYCAP_INK, (center_x - 4 * direction, center_y), tip)
@@ -193,7 +202,7 @@ class ButtonGroup:
             target = float(self.focus_index == index)
             self.focus_amounts[index] += (target - amount) * blend
 
-    def draw(self, screen: Screen, confirming_action: Action | None) -> None:
+    def draw(self, screen: Canvas, confirming_action: Action | None) -> None:
         """Draw every button."""
         for index, button in enumerate(self.buttons):
             pressed = index == self.pressed_index == self.pointer_index
@@ -201,7 +210,7 @@ class ButtonGroup:
             _draw_button(screen, button, self.focus_amounts[index], pressed)
 
 
-def _draw_button(screen: Screen, button: Button, focus: float, pressed: bool) -> None:
+def _draw_button(screen: Canvas, button: Button, focus: float, pressed: bool) -> None:
     bounds = button.bounds.move(0, 3 if pressed else 0)
     if button.primary:
         fill = Color("#65bfab").lerp(Color("#adffdb"), focus)

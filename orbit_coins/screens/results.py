@@ -1,20 +1,21 @@
 """Pause and game over overlays."""
 
-from functools import cache
+from functools import cache, lru_cache
 from math import cos, pi, sin, tau
 from typing import NamedTuple
 
 from pgzero.loaders import images
-from pgzero.screen import Screen
 from pygame import Color, Rect, Surface
-from pygame.draw import line, polygon, rect
 from pygame.transform import smoothscale
 
 from orbit_coins.config import CENTER_X, WINDOW_HEIGHT, WINDOW_WIDTH
 from orbit_coins.core.game import CoinGame
+from orbit_coins.graphics.canvas import Canvas
 from orbit_coins.graphics.easing import clamp, smoothstep
 from orbit_coins.graphics.palette import GOLD, LIGHT_TEXT, MINT
+from orbit_coins.graphics.shapes import line, polygon, rect
 from orbit_coins.graphics.widgets import Action, Button, ButtonGroup, angled_panel
+from orbit_coins.services.display import RENDER_SCALE
 from orbit_coins.services.typography import DISPLAY_FONT, UI_FONT
 
 PAUSE_PANEL = Rect(91, 101, 538, 337)
@@ -62,7 +63,7 @@ class ScoreBox(NamedTuple):
 def prepare_results() -> None:
     """Build the cached icons before they are needed."""
     for icon_name, _ in RESULT_STATS:
-        _stat_icon(icon_name)
+        _sized_icon(icon_name, STAT_ICON_SIZE * RENDER_SCALE)
 
 
 def round_buttons(paused: bool) -> ButtonGroup:
@@ -89,7 +90,7 @@ def round_buttons(paused: bool) -> ButtonGroup:
 
 
 def draw_round_overlay(
-    screen: Screen, game: CoinGame, paused: bool, age_seconds: float
+    screen: Canvas, game: CoinGame, paused: bool, age_seconds: float
 ) -> None:
     """Draw the pause or results panel over the game."""
     _draw_shade(
@@ -116,7 +117,7 @@ def _counted(value: int, age_seconds: float) -> int:
     return round(value * smoothstep(progress))
 
 
-def _draw_results(screen: Screen, game: CoinGame, age_seconds: float) -> None:
+def _draw_results(screen: Canvas, game: CoinGame, age_seconds: float) -> None:
     final_bounds = Rect((126, SCORE_BOX_TOP), SCORE_BOX_SIZE)
     best_bounds = Rect((377, SCORE_BOX_TOP), SCORE_BOX_SIZE)
     final_score = _counted(game.scores.score, age_seconds)
@@ -132,7 +133,7 @@ def _draw_results(screen: Screen, game: CoinGame, age_seconds: float) -> None:
     _draw_stats(screen, game, age_seconds)
 
 
-def _draw_score_box(screen: Screen, bounds: Rect, box: ScoreBox) -> None:
+def _draw_score_box(screen: Canvas, bounds: Rect, box: ScoreBox) -> None:
     angled_panel(screen, bounds, "#172844", "#426185", bevel=12)
     screen.draw.text(
         box.label,
@@ -150,7 +151,7 @@ def _draw_score_box(screen: Screen, bounds: Rect, box: ScoreBox) -> None:
     )
 
 
-def _draw_stats(screen: Screen, game: CoinGame, age_seconds: float) -> None:
+def _draw_stats(screen: Canvas, game: CoinGame, age_seconds: float) -> None:
     values = (
         game.level,
         game.stats.gold_coins_caught,
@@ -167,7 +168,7 @@ def _draw_stats(screen: Screen, game: CoinGame, age_seconds: float) -> None:
             continue
         lift = round(8 * (1 - reveal))
         icon = _popped_icon(icon_name, reveal_age / STAT_POP_SECONDS, reveal)
-        screen.blit(icon, icon.get_rect(center=(center_x, STAT_ICON_Y + lift)).topleft)
+        screen.blit_hires_centered(icon, (center_x, STAT_ICON_Y + lift))
         screen.draw.text(
             str(round(value * smoothstep(reveal_age / STAT_COUNT_SECONDS))),
             center=(center_x, STAT_VALUE_Y + lift),
@@ -187,25 +188,28 @@ def _draw_stats(screen: Screen, game: CoinGame, age_seconds: float) -> None:
 
 
 @cache
-def _stat_icon(icon_name: str) -> Surface:
+def _icon_artwork(icon_name: str) -> Surface:
     source = getattr(images, icon_name)
-    artwork = source.subsurface(source.get_bounding_rect(min_alpha=24))
-    scale = STAT_ICON_SIZE / max(artwork.get_size())
+    return source.subsurface(source.get_bounding_rect(min_alpha=24))
+
+
+@lru_cache(maxsize=64)
+def _sized_icon(icon_name: str, pixels: int) -> Surface:
+    artwork = _icon_artwork(icon_name)
+    scale = pixels / max(artwork.get_size())
     size = tuple(max(1, round(side * scale)) for side in artwork.get_size())
     return smoothscale(artwork, size)
 
 
 def _popped_icon(icon_name: str, pop_progress: float, opacity: float) -> Surface:
-    icon = _stat_icon(icon_name)
     progress = clamp(pop_progress)
     scale = 0.5 + 0.5 * smoothstep(progress) + 0.18 * sin(pi * progress)
-    size = tuple(max(1, round(side * scale)) for side in icon.get_size())
-    popped = smoothscale(icon, size)
+    popped = _sized_icon(icon_name, round(STAT_ICON_SIZE * RENDER_SCALE * scale))
     popped.set_alpha(round(255 * opacity))
     return popped
 
 
-def _draw_new_best_burst(screen: Screen, bounds: Rect, burst_age: float) -> None:
+def _draw_new_best_burst(screen: Canvas, bounds: Rect, burst_age: float) -> None:
     progress = burst_age / BURST_SECONDS
     if not 0 <= progress < 1:
         return
@@ -233,13 +237,13 @@ def _draw_new_best_burst(screen: Screen, bounds: Rect, burst_age: float) -> None
         )
 
 
-def draw_transition(screen: Screen, progress: float) -> None:
+def draw_transition(screen: Canvas, progress: float) -> None:
     """Fade out before a new round."""
     overlay_alpha = round(170 * clamp(progress) ** 2)
     _draw_shade(screen, overlay_alpha)
 
 
-def _draw_shade(screen: Screen, alpha: int) -> None:
+def _draw_shade(screen: Canvas, alpha: int) -> None:
     shade = _shade()
     shade.set_alpha(alpha)
     screen.blit(shade, (0, 0))

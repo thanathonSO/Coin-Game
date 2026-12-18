@@ -33,3 +33,5 @@ class CoinFeedback:
     position: tuple[float, float]
     label: str | None = None
     age_seconds: float = 0.0
+    rainbow: bool = False
+    comet: bool = False

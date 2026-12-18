@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from enum import Enum, auto
 
 from pgzero.keyboard import keys
-from pgzero.screen import Screen
 from pygame import QUIT, Rect
 from pygame.event import Event, post
 
@@ -14,7 +13,10 @@ from orbit_coins.core.game import (
     SHIP_BREAKUP_DURATION_SECONDS,
     CoinGame,
 )
+from orbit_coins.graphics.canvas import Canvas
+from orbit_coins.graphics.event_icons import prepare_event_icons
 from orbit_coins.graphics.feedback import perfect_punch_zoom
+from orbit_coins.graphics.frenzy_effects import prepare_frenzy_effects
 from orbit_coins.graphics.playfield import draw_game
 from orbit_coins.graphics.ship_breakup import prepare_ship_breakup
 from orbit_coins.graphics.sky import prepare_sky
@@ -73,10 +75,13 @@ class OrbitSession:
         self.elapsed_seconds = 0.0
         self.simulation_remainder_seconds = 0.0
         self.pending: PendingAction | None = None
+        self.quit_requested = False
         self.overlay = Overlay()
         prepare_sky()
         prepare_ship_breakup()
         prepare_results()
+        prepare_event_icons()
+        prepare_frenzy_effects()
         self._open_home()
 
     def _open_home(self) -> None:
@@ -143,7 +148,7 @@ class OrbitSession:
                 self._open_overlay(Scene.RESULTS)
                 return
 
-    def draw(self, screen: Screen) -> None:
+    def draw(self, screen: Canvas) -> None:
         """Draw the current scene."""
         if self.scene is Scene.HOME:
             draw_main_menu(screen, self.elapsed_seconds)
@@ -220,8 +225,6 @@ class OrbitSession:
             self._confirm(Action.RESUME)
         elif self.scene is Scene.RESULTS:
             self._confirm(Action.MENU)
-        else:
-            self._confirm(Action.EXIT)
 
     def _run_action(self, action: Action) -> None:
         if action in NEW_ROUND_ACTIONS:
@@ -233,5 +236,6 @@ class OrbitSession:
             self.scene = Scene.PLAYING
         elif action is Action.MENU:
             self._open_home()
-        else:
+        elif action is Action.EXIT:
+            self.quit_requested = True
             post(Event(QUIT))

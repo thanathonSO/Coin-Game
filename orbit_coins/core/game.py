@@ -187,7 +187,11 @@ class CoinGame:
         if self.hazard.tick_calm(delta_seconds, can_start=can_start):
             play_sound(self.hazard.spec.start_sound)
         context = HazardContext(
-            self.drops.gold_coin.actor.x, self.level, rules.gravity, rules.lane_spacing
+            self.drops.gold_coin.landing_x,
+            self.level,
+            rules.gravity,
+            rules.lane_spacing,
+            len(self.drops.decoys),
         )
         hazard_ended = self.hazard.update(delta_seconds, context)
         for decoy in list(self.hazard.decoys):
@@ -230,13 +234,16 @@ class CoinGame:
                 _points_label(
                     points, self.stats.combo.multiplier, is_perfect=is_perfect
                 ),
+                rainbow=self.is_frenzy,
             )
         )
         if is_perfect:
             self.stats.perfect_catches += 1
-            self._add_ship_feedback(CoinEvent.PERFECT_CATCH)
+            self._add_ship_feedback(CoinEvent.PERFECT_CATCH, rainbow=self.is_frenzy)
         if is_close_call:
-            self._add_ship_feedback(CoinEvent.CLOSE_CALL, "Close call!")
+            self._add_ship_feedback(
+                CoinEvent.CLOSE_CALL, "Close call!", rainbow=self.is_frenzy
+            )
             play_sound("close_call")
         if multiplier_rose:
             self._add_ship_feedback(CoinEvent.COMBO_UP)
@@ -327,7 +334,12 @@ class CoinGame:
             else CoinEvent.BONUS_CAUGHT
         )
         self.feedback.append(
-            CoinFeedback(event, self.drops.bonus_coin.actor.pos, label)
+            CoinFeedback(
+                event,
+                self.drops.bonus_coin.actor.pos,
+                label,
+                rainbow=self.is_frenzy or self.drops.is_rainbow_falling,
+            )
         )
         if multiplier_rose:
             self._add_ship_feedback(CoinEvent.COMBO_UP)
@@ -339,9 +351,7 @@ class CoinGame:
 
     def _start_frenzy(self) -> None:
         self.timers.frenzy_seconds_left = FRENZY_SECONDS
-        self._add_ship_feedback(
-            CoinEvent.FRENZY_STARTED, f"Frenzy x{FRENZY_POINT_FACTOR}!"
-        )
+        self._add_ship_feedback(CoinEvent.FRENZY_STARTED, rainbow=True)
 
     def _bonus_sound_name(self, multiplier_rose: bool) -> str:
         if self.drops.is_rainbow_falling:
@@ -360,23 +370,30 @@ class CoinGame:
             self._add_ship_feedback(CoinEvent.COMBO_BROKEN, label)
             play_sound("combo_break")
 
-    def _add_ship_feedback(self, event: CoinEvent, label: str | None = None) -> None:
+    def _add_ship_feedback(
+        self, event: CoinEvent, label: str | None = None, *, rainbow: bool = False
+    ) -> None:
         position = (self.player.actor.x, self.player.actor.top)
-        self.feedback.append(CoinFeedback(event, position, label))
+        self.feedback.append(CoinFeedback(event, position, label, rainbow=rainbow))
 
     def _resolve_decoy(self, decoy: FallingCoin) -> CoinEvent | None:
         """Apply a decoy that hit the ship or the floor and say which happened."""
         if not decoy.is_released:
             return None
+        is_comet = decoy.horizontal_drift != 0
         if self.player.actor.colliderect(decoy.actor):
             self.scores.score -= FAKE_COIN_PENALTY
             self._break_combo(one_tier_only=False)
-            self.feedback.append(CoinFeedback(CoinEvent.FAKE_CAUGHT, decoy.actor.pos))
+            self.feedback.append(
+                CoinFeedback(CoinEvent.FAKE_CAUGHT, decoy.actor.pos, comet=is_comet)
+            )
             play_sound("fakecoin")
             return CoinEvent.FAKE_CAUGHT
         if decoy.actor.bottom >= COIN_LANDING_Y:
             impact_position = (decoy.actor.x, COIN_LANDING_Y)
-            self.feedback.append(CoinFeedback(CoinEvent.DECOY_LANDED, impact_position))
+            self.feedback.append(
+                CoinFeedback(CoinEvent.DECOY_LANDED, impact_position, comet=is_comet)
+            )
             self._play_decoy_landing_sound()
             return CoinEvent.DECOY_LANDED
         return None

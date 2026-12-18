@@ -4,22 +4,23 @@ from functools import cache
 from math import sin
 
 from pgzero.loaders import images
-from pgzero.screen import Screen
 from pygame import SRCALPHA, Rect, Surface
-from pygame.draw import circle, line
 
 from orbit_coins.config import WINDOW_HEIGHT, WINDOW_WIDTH
+from orbit_coins.graphics.canvas import Canvas
+from orbit_coins.graphics.shapes import circle, line
 from orbit_coins.graphics.surfaces import scaled_to_cover
 from orbit_coins.graphics.widgets import draw_shortcut
 from orbit_coins.services.audio import is_muted
+from orbit_coins.services.display import RENDER_SCALE
 from orbit_coins.services.typography import DISPLAY_FONT, UI_FONT
 
 MENU_SPARKLES = ((371, 98), (330, 213), (642, 137), (413, 312), (683, 360))
 
 
-def draw_main_menu(screen: Screen, elapsed_seconds: float) -> None:
+def draw_main_menu(screen: Canvas, elapsed_seconds: float) -> None:
     """Draw the main menu without its buttons."""
-    screen.blit(_menu_background(), (0, 0))
+    screen.blit_hires(_menu_background(), (0, 0))
     sparkle = _sparkle()
     for index, (spark_x, spark_y) in enumerate(MENU_SPARKLES):
         intensity = (sin(elapsed_seconds * 1.9 + 1.6 * index) + 1) / 2
@@ -59,14 +60,14 @@ def draw_main_menu(screen: Screen, elapsed_seconds: float) -> None:
 
 @cache
 def _menu_background() -> Surface:
-    bounds = Rect(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT)
+    bounds = Rect(0, 0, WINDOW_WIDTH * RENDER_SCALE, WINDOW_HEIGHT * RENDER_SCALE)
     cover = scaled_to_cover(images.menu_cover, bounds.size)
     background = Surface(bounds.size).convert()
     artwork_x = round((bounds.width - cover.get_width()) * 0.76)
     artwork_y = (bounds.height - cover.get_height()) // 2
     background.blit(cover, (artwork_x, artwork_y))
     shade = Surface(bounds.size, SRCALPHA)
-    shade_width = 435
+    shade_width = 435 * RENDER_SCALE
     for x in range(shade_width):
         opacity = round(205 * (1 - x / shade_width) ** 1.7)
         line(shade, (6, 12, 27, opacity), (x, 0), (x, bounds.bottom - 1))

@@ -1,39 +1,38 @@
 """Entry point: scale the window and route Pygame Zero events to the session."""
 
-import os
+import faulthandler
+import sys
 
-import pgzrun
+from orbit_coins.services.display import RENDER_SCALE, fit_display_scale
+
+from pgzero import loaders
 from pgzero.constants import mouse
+from pgzero.game import PGZeroGame
 from pgzero.keyboard import keyboard
-from pgzero.screen import Screen
-from pygame import Surface
-from pygame.transform import smoothscale
+from pygame import K_F11, K_KP_ENTER, K_RETURN, KMOD_ALT, Surface, display, init, mixer
 
 from orbit_coins.config import WINDOW_HEIGHT, WINDOW_WIDTH
+from orbit_coins.graphics.canvas import Canvas
 from orbit_coins.screens.session import OrbitSession
+from orbit_coins.services import window
 from orbit_coins.services.audio import preload_sounds
-from orbit_coins.services.display import fit_display_scale
 
 TITLE = "Orbit Coins"
-os.environ["SDL_VIDEO_CENTERED"] = "1"
+LOGICAL_SIZE = (WINDOW_WIDTH, WINDOW_HEIGHT)
 DISPLAY_SCALE = fit_display_scale(WINDOW_WIDTH, WINDOW_HEIGHT)
 WIDTH = round(WINDOW_WIDTH * DISPLAY_SCALE)
 HEIGHT = round(WINDOW_HEIGHT * DISPLAY_SCALE)
 
-screen: Screen
-session = OrbitSession()
-canvas = Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
-canvas_screen = Screen(canvas)
+session: OrbitSession
+canvas = Canvas(Surface((WINDOW_WIDTH * RENDER_SCALE, WINDOW_HEIGHT * RENDER_SCALE)))
 
 
 def draw() -> None:
-    """Draw the frame on the logical canvas, then scale it to the window."""
-    session.draw(canvas_screen)
-    zoom = session.camera_zoom()
-    zoomed_size = (round(WIDTH * zoom), round(HEIGHT * zoom))
-    offset = ((WIDTH - zoomed_size[0]) // 2, (HEIGHT - zoomed_size[1]) // 2)
-    # Pygame Zero injects `screen` at run time.
-    screen.surface.blit(smoothscale(canvas, zoomed_size), offset)  # noqa: F821
+    """Draw the frame on the logical canvas, then present it letterboxed."""
+    session.draw(canvas)
+    screen_surface = display.get_surface()
+    view = window.fit_rect(screen_surface.get_size(), LOGICAL_SIZE)
+    window.present(canvas.surface, screen_surface, view, session.camera_zoom())
 
 
 def update(delta_seconds: float) -> None:
@@ -44,8 +43,11 @@ def update(delta_seconds: float) -> None:
     session.update(delta_seconds, moving_left, moving_right)
 
 
-def on_key_down(key: int) -> None:
-    """Forward a key press."""
+def on_key_down(key: int, mod: int) -> None:
+    """Toggle fullscreen on F11 or Alt+Enter, otherwise forward the key press."""
+    if key == K_F11 or (key in (K_RETURN, K_KP_ENTER) and mod & KMOD_ALT):
+        window.toggle_fullscreen()
+        return
     session.key_down(key)
 
 
@@ -67,7 +69,37 @@ def on_mouse_up(pos: tuple[int, int], button: int) -> None:
 
 
 def _to_canvas(pos: tuple[int, int]) -> tuple[int, int]:
-    return round(pos[0] / DISPLAY_SCALE), round(pos[1] / DISPLAY_SCALE)
+    surface_size = display.get_surface().get_size()
+    return window.to_logical(pos, display.get_window_size(), surface_size, LOGICAL_SIZE)
 
 
-pgzrun.go()
+def main() -> None:
+    """Open the game window directly and report clean shutdowns."""
+    global session
+    faulthandler.enable()
+    mixer.pre_init(frequency=22050, size=-16, channels=2)
+    init()
+    loaders.set_root(__file__)
+    engine = PGZeroGame(sys.modules[__name__])
+    # The art loaders need a display format before they can convert the sprites.
+    engine.screen = window.open_window((WIDTH, HEIGHT))
+    engine.width, engine.height = WIDTH, HEIGHT
+    engine.reinit_screen()
+    session = OrbitSession()
+    try:
+        engine.run()
+    except SystemExit as exit_request:
+        if exit_request.code == 0:
+            print("Orbit Coins closed: Pygame Zero quit shortcut.")
+        raise
+    if session.quit_requested:
+        print("Orbit Coins closed: Quit selected in the menu.")
+    else:
+        print("Orbit Coins closed: window close requested.")
+
+
+if __name__ == "__main__":
+    main()
+elif getattr(sys, "_pgzrun", False):
+    window.open_window((WIDTH, HEIGHT))
+    session = OrbitSession()

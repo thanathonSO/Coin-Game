@@ -115,7 +115,7 @@ def _open_lanes(other_coins: list[FallingCoin], spacing: int) -> list[int]:
     return [
         lane
         for lane in DROP_LANES
-        if all(abs(lane - coin.actor.x) >= spacing for coin in other_coins)
+        if all(abs(lane - coin.landing_x) >= spacing for coin in other_coins)
     ]
 
 

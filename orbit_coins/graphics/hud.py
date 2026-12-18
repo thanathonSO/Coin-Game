@@ -2,10 +2,7 @@
 
 from math import sin
 
-from pgzero.loaders import images
-from pgzero.screen import Screen
 from pygame import Color, Rect
-from pygame.draw import line, polygon
 
 from orbit_coins.config import PLAYFIELD_BOTTOM, WINDOW_HEIGHT, WINDOW_WIDTH
 from orbit_coins.core.events import CoinEvent
@@ -15,6 +12,9 @@ from orbit_coins.core.game import (
     CoinGame,
 )
 from orbit_coins.core.round_state import MAX_LIVES
+from orbit_coins.graphics.art import art
+from orbit_coins.graphics.canvas import Canvas
+from orbit_coins.graphics.event_icons import EventIcon, draw_icon_label
 from orbit_coins.graphics.feedback import feedback_strength
 from orbit_coins.graphics.palette import (
     COMBO_TINTS,
@@ -25,6 +25,7 @@ from orbit_coins.graphics.palette import (
     RED,
     RUSH_COLOR,
 )
+from orbit_coins.graphics.shapes import line, polygon
 from orbit_coins.graphics.widgets import angled_panel, draw_meter, draw_shortcut
 from orbit_coins.services.audio import is_muted
 from orbit_coins.services.typography import DISPLAY_FONT, UI_FONT
@@ -54,7 +55,7 @@ HEART_OUTLINE = (
 )
 
 
-def draw_hud(screen: Screen, game: CoinGame) -> None:
+def draw_hud(screen: Canvas, game: CoinGame) -> None:
     """Draw the four status panels."""
     _draw_bar(screen, PLAYFIELD_BOTTOM, CONTROLS_TOP)
     _draw_score_panel(screen, game, _hud_panel(18, 160))
@@ -63,7 +64,7 @@ def draw_hud(screen: Screen, game: CoinGame) -> None:
     _draw_lives_panel(screen, game, _hud_panel(534, 168))
 
 
-def _draw_bar(screen: Screen, top: int, bottom: int) -> None:
+def _draw_bar(screen: Canvas, top: int, bottom: int) -> None:
     screen.draw.filled_rect(Rect(0, top, WINDOW_WIDTH, bottom - top), BAR_BACKGROUND)
     line(screen.surface, BAR_EDGE, (0, top), (WINDOW_WIDTH, top))
 
@@ -72,10 +73,10 @@ def _hud_panel(left: int, width: int) -> Rect:
     return Rect(left, HUD_CARD_TOP, width, HUD_CARD_HEIGHT)
 
 
-def _draw_score_panel(screen: Screen, game: CoinGame, panel: Rect) -> None:
+def _draw_score_panel(screen: Canvas, game: CoinGame, panel: Rect) -> None:
     angled_panel(screen, panel, CARD_FILL, CARD_BORDER, bevel=9)
     coin_center = (panel.left + 24, HUD_CENTER_Y)
-    screen.blit(images.coins, images.coins.get_rect(center=coin_center).topleft)
+    screen.blit_hires_centered(art("coins"), coin_center)
     screen.draw.text(
         "Score",
         midleft=(panel.left + 50, HUD_CENTER_Y - 13),
@@ -93,7 +94,7 @@ def _draw_score_panel(screen: Screen, game: CoinGame, panel: Rect) -> None:
     )
 
 
-def _draw_combo_panel(screen: Screen, game: CoinGame, panel: Rect) -> None:
+def _draw_combo_panel(screen: Canvas, game: CoinGame, panel: Rect) -> None:
     angled_panel(screen, panel, CARD_FILL, CARD_BORDER, bevel=9)
     tint = Color(*COMBO_TINTS[game.stats.combo.multiplier - 1])
     broken = feedback_strength(game.feedback, CoinEvent.COMBO_BROKEN)
@@ -115,12 +116,15 @@ def _draw_combo_panel(screen: Screen, game: CoinGame, panel: Rect) -> None:
     )
 
 
-def _draw_level_panel(screen: Screen, game: CoinGame, panel: Rect) -> None:
+def _draw_level_panel(screen: Canvas, game: CoinGame, panel: Rect) -> None:
     angled_panel(screen, panel, "#101e35", "#446389", bevel=9)
     is_rush = game.rules.is_rush
-    screen.draw.text(
+    draw_icon_label(
+        screen,
+        EventIcon.RUSH if is_rush else EventIcon.LEVEL,
         f"Level {game.level}",
-        center=(panel.centerx, HUD_CENTER_Y - 10),
+        (panel.centerx, HUD_CENTER_Y - 10),
+        21,
         fontname=DISPLAY_FONT,
         fontsize=27,
         color=RUSH_COLOR if is_rush else LIGHT_TEXT,
@@ -136,7 +140,7 @@ def _draw_level_panel(screen: Screen, game: CoinGame, panel: Rect) -> None:
     draw_meter(screen.surface, track, game.level_progress, fill)
 
 
-def _draw_lives_panel(screen: Screen, game: CoinGame, panel: Rect) -> None:
+def _draw_lives_panel(screen: Canvas, game: CoinGame, panel: Rect) -> None:
     angled_panel(screen, panel, "#142239", "#506588", bevel=9)
     screen.draw.text(
         "Lives",
@@ -165,7 +169,7 @@ def _heart_pop(index: int, lives: int, gained: float, lost: float) -> float:
 
 
 def _draw_heart(
-    screen: Screen, center: tuple[int, int], *, is_full: bool, scale: float
+    screen: Canvas, center: tuple[int, int], *, is_full: bool, scale: float
 ) -> None:
     center_x, center_y = center
     vertices = tuple(
@@ -176,7 +180,7 @@ def _draw_heart(
     polygon(screen.surface, "#ffc1cf" if is_full else "#5c7295", vertices, width=1)
 
 
-def draw_controls(screen: Screen) -> None:
+def draw_controls(screen: Canvas) -> None:
     """Draw the key hints and coin values."""
     _draw_bar(screen, CONTROLS_TOP, WINDOW_HEIGHT)
     draw_shortcut(screen, 22, CONTROLS_CENTER_Y, ("←", "→", "A", "D"), "Move")
@@ -184,10 +188,8 @@ def draw_controls(screen: Screen) -> None:
     draw_shortcut(
         screen, 308, CONTROLS_CENTER_Y, ("M",), "Unmute" if is_muted() else "Mute"
     )
-    screen.blit(images.coins, (433, CONTROLS_CENTER_Y - images.coins.get_height() // 2))
-    screen.blit(
-        images.fake_coin, (565, CONTROLS_CENTER_Y - images.fake_coin.get_height() // 2)
-    )
+    screen.blit_hires_centered(art("coins"), (451, CONTROLS_CENTER_Y))
+    screen.blit_hires_centered(art("fake_coin"), (583, CONTROLS_CENTER_Y))
     screen.draw.text(
         f"Gold +{GOLD_COIN_POINTS}",
         midleft=(476, CONTROLS_CENTER_Y),

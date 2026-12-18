@@ -3,10 +3,7 @@
 from functools import cache
 from math import cos, sin, tau
 
-from pgzero.loaders import images
-from pgzero.screen import Screen
 from pygame import Color, Rect, Surface
-from pygame.draw import ellipse, line
 from pygame.transform import rotozoom
 
 from orbit_coins.config import COIN_LANDING_Y
@@ -14,8 +11,12 @@ from orbit_coins.core.game import (
     SHIP_BREAKUP_DELAY_SECONDS,
     SHIP_BREAKUP_DURATION_SECONDS,
 )
+from orbit_coins.graphics.art import art
+from orbit_coins.graphics.canvas import Canvas
 from orbit_coins.graphics.drops import glow
 from orbit_coins.graphics.easing import smoothstep
+from orbit_coins.graphics.shapes import ellipse, line
+from orbit_coins.services.display import RENDER_SCALE
 
 _FRAGMENT_MOTION = (
     (-118, -132, -240),
@@ -40,7 +41,7 @@ def prepare_ship_breakup() -> None:
 
 
 def draw_ship_breakup(
-    screen: Screen, center: tuple[int, int], age_seconds: float
+    screen: Canvas, center: tuple[int, int], age_seconds: float
 ) -> None:
     """Draw the breakup at this point in time."""
     elapsed = age_seconds - SHIP_BREAKUP_DELAY_SECONDS
@@ -58,7 +59,7 @@ def draw_ship_breakup(
 
 
 def _draw_glow(
-    screen: Screen,
+    screen: Canvas,
     center: tuple[int, int],
     radius: int,
     tint: tuple[int, int, int],
@@ -70,7 +71,7 @@ def _draw_glow(
         screen.blit(light, light.get_rect(center=center).topleft)
 
 
-def _draw_shockwave(screen: Screen, center: tuple[int, int], elapsed: float) -> None:
+def _draw_shockwave(screen: Canvas, center: tuple[int, int], elapsed: float) -> None:
     if elapsed >= 0.44:
         return
     travel = smoothstep(elapsed / 0.44)
@@ -84,7 +85,7 @@ def _draw_shockwave(screen: Screen, center: tuple[int, int], elapsed: float) -> 
 
 @cache
 def _ship_fragments() -> tuple[tuple[Surface, int, int], ...]:
-    ship = images.alien
+    ship = art("alien")
     width, height = ship.get_size()
     pieces = []
     for row in range(3):
@@ -95,14 +96,14 @@ def _ship_fragments() -> tuple[tuple[Surface, int, int], ...]:
             pieces.append(
                 (
                     ship.subsurface(section).copy(),
-                    section.centerx - width // 2,
-                    section.centery - height // 2,
+                    (section.centerx - width // 2) / RENDER_SCALE,
+                    (section.centery - height // 2) / RENDER_SCALE,
                 )
             )
     return tuple(pieces)
 
 
-def _draw_fragments(screen: Screen, center: tuple[int, int], elapsed: float) -> None:
+def _draw_fragments(screen: Canvas, center: tuple[int, int], elapsed: float) -> None:
     fade = 1 - smoothstep((elapsed - 0.32) / 0.68)
     for (fragment, offset_x, offset_y), (speed_x, speed_y, rotation) in zip(
         _ship_fragments(), _FRAGMENT_MOTION, strict=True
@@ -112,10 +113,10 @@ def _draw_fragments(screen: Screen, center: tuple[int, int], elapsed: float) -> 
         if y < COIN_LANDING_Y:
             piece = rotozoom(fragment, rotation * elapsed, 1 - 0.18 * elapsed)
             piece.set_alpha(round(255 * fade))
-            screen.blit(piece, piece.get_rect(center=(x, y)).topleft)
+            screen.blit_hires_centered(piece, (x, y))
 
 
-def _draw_sparks(screen: Screen, center: tuple[int, int], elapsed: float) -> None:
+def _draw_sparks(screen: Canvas, center: tuple[int, int], elapsed: float) -> None:
     fade = smoothstep(elapsed / 0.59)
     if fade >= 1:
         return

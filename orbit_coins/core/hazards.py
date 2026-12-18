@@ -8,7 +8,7 @@ from orbit_coins.core.coin import FallingCoin
 from orbit_coins.core.spawner import (
     HazardContext,
     HazardSpawner,
-    RowGap,
+    SweepWave,
 )
 
 WARNING_SECONDS = 1.6
@@ -55,7 +55,7 @@ HAZARD_SPECS = {
     ),
     HazardKind.SWEEP: HazardSpec(
         title="COMET SWEEP!",
-        hint="Follow the gap in each wave",
+        hint="Dodge the incoming comets",
         clear_name="Sweep",
         active_seconds=6.5,
         gold_factor=1,
@@ -114,9 +114,8 @@ class HazardEvent:
         return self.spawner.decoys
 
     @property
-    def next_gap(self) -> RowGap | None:
-        """Safe gap of the oldest sweep wave still marked."""
-        return self.spawner.row_gaps[0] if self.spawner.row_gaps else None
+    def latest_wave(self) -> SweepWave | None:
+        return self.spawner.latest_wave
 
     def remove_decoy(self, decoy: FallingCoin, *, hit_player: bool) -> None:
         """Remove a decoy, remembering whether it hit the ship."""
