@@ -187,4 +187,21 @@ ruff check .
 pylint my_game.py orbit_coins
 ```
 
-ผู้ช่วยพัฒนา [Codex](https://openai.com/codex/) และ [Claude Code](https://claude.com/claude-code)
+---
+
+<p align="center">โปรเจกต์นี้พัฒนาโดยมีผู้ช่วย AI สองตัว</p>
+
+<table align="center">
+  <tr>
+    <td align="center" width="200">
+      <a href="https://openai.com/codex/"><img src="https://github.com/openai.png" height="56" alt="โลโก้ OpenAI"></a><br>
+      <b>Codex (ChatGPT)</b><br>
+      <sub>Sol 6.2</sub>
+    </td>
+    <td align="center" width="200">
+      <a href="https://claude.com/claude-code"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@latest/icons/claude-color.svg" height="56" alt="โลโก้ Claude"></a><br>
+      <b>Claude Code</b><br>
+      <sub>Sonnet 5.5</sub>
+    </td>
+  </tr>
+</table>
