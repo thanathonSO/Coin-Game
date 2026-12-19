@@ -15,6 +15,8 @@
 
 บังคับยานรับเหรียญทองและหลบเหรียญปลอม ยิ่งเก็บได้ต่อเนื่อง คะแนนยิ่งคูณ พอขึ้นเลเวลจะเจอเหรียญโบนัส พายุเหรียญปลอม และคลื่นดาวตก เกมเขียนด้วย Python และ Pygame Zero
 
+**[เปิดเกม](#เปิดเกม) · [คู่มือผู้พัฒนา](docs/DEVELOPMENT.md)**
+
 ## สารบัญ
 
 - [ตัวอย่างเกม](#ตัวอย่างเกม)
@@ -31,14 +33,7 @@
 - [หน้าจอและสถิติ](#หน้าจอและสถิติ)
   - [สถานะของหน้าจอ](#สถานะของหน้าจอ)
   - [ค่าที่ผู้เล่นเห็น](#ค่าที่ผู้เล่นเห็น)
-- [โครงสร้างโค้ด](#โครงสร้างโค้ด)
-  - [กติกาและการเคลื่อนที่](#กติกาและการเคลื่อนที่)
-  - [ภาพและเอฟเฟกต์](#ภาพและเอฟเฟกต์)
-  - [หน้าจอและงานสนับสนุน](#หน้าจอและงานสนับสนุน)
-  - [ตรวจโค้ด](#ตรวจโค้ด)
-  - [วัดเวลาในเกม](#วัดเวลาในเกม)
-  - [สร้างไฟล์เล่นเกมสำหรับ Windows](#สร้างไฟล์เล่นเกมสำหรับ-windows)
-  - [ทำเอฟเฟกต์ด้วย Effekseer](#ทำเอฟเฟกต์ด้วย-effekseer)
+- [โซนผู้พัฒนา](#โซนผู้พัฒนา)
 
 ## ตัวอย่างเกม
 
@@ -192,107 +187,9 @@ py -3.13 my_game.py
 
 [กลับไปสารบัญ](#สารบัญ)
 
-## โครงสร้างโค้ด
+## โซนผู้พัฒนา
 
-| ส่วน | หน้าที่ |
-| --- | --- |
-| [`my_game.py`](my_game.py) | เปิดหน้าต่างเกมและรับอินพุต |
-| [`orbit_coins/core/`](orbit_coins/core/) | กติกา คะแนน การเคลื่อนที่ และเหตุการณ์ |
-| [`orbit_coins/graphics/`](orbit_coins/graphics/) | ภาพ แอนิเมชัน ไอคอน และเอฟเฟกต์ |
-| [`orbit_coins/screens/`](orbit_coins/screens/) | เมนู พักเกม และสรุปผล |
-| [`orbit_coins/services/`](orbit_coins/services/) | เสียง หน้าต่าง ฟอนต์ และบันทึกสถิติ |
-| [`tests/`](tests/) | ตรวจวิธีคิดคะแนน เหตุการณ์พิเศษ และการเล่นตั้งแต่เริ่มจนจบรอบ |
-
-### กติกาและการเคลื่อนที่
-
-| ไฟล์ | หน้าที่ |
-| --- | --- |
-| [`config.py`](orbit_coins/config.py) | ขนาดสนาม ขอบพื้น และตำแหน่งเลน |
-| [`game.py`](orbit_coins/core/game.py) | การชน การให้คะแนน ชีวิต และลำดับการเล่นหนึ่งรอบ |
-| [`levels.py`](orbit_coins/core/levels.py) | เกณฑ์เลเวล แรงโน้มถ่วง และจำนวนเหรียญปลอม |
-| [`player.py`](orbit_coins/core/player.py) | ความเร็วและการเบรกของยาน |
-| [`coin.py`](orbit_coins/core/coin.py) | จังหวะปล่อยและเส้นทางของเหรียญ |
-| [`falling.py`](orbit_coins/core/falling.py) | เลือกเลนและเวลาปล่อยเหรียญปกติ |
-| [`combo.py`](orbit_coins/core/combo.py) | เกณฑ์ตัวคูณและสถิติคอมโบ |
-| [`round_state.py`](orbit_coins/core/round_state.py) | คะแนน ชีวิต สถิติ และตัวจับเวลา |
-| [`events.py`](orbit_coins/core/events.py) | ข้อมูลเหตุการณ์ที่ใช้แสดงผล |
-| [`hazards.py`](orbit_coins/core/hazards.py) | ลำดับช่วงพัก คำเตือน และเหตุการณ์ |
-| [`spawner.py`](orbit_coins/core/spawner.py) | ปล่อยเหรียญปลอมและจัดแถวดาวตก |
-
-### ภาพและเอฟเฟกต์
-
-| ไฟล์ | หน้าที่ |
-| --- | --- |
-| [`playfield.py`](orbit_coins/graphics/playfield.py) · [`sky.py`](orbit_coins/graphics/sky.py) | ประกอบเฟรมเกมและเปลี่ยนบรรยากาศตามเลเวล |
-| [`ship.py`](orbit_coins/graphics/ship.py) · [`thruster.py`](orbit_coins/graphics/thruster.py) · [`alien_face.py`](orbit_coins/graphics/alien_face.py) · [`ship_breakup.py`](orbit_coins/graphics/ship_breakup.py) | ยาน เปลวเครื่องยนต์ สีหน้า และแอนิเมชันก่อนขึ้นหน้าสรุป |
-| [`drops.py`](orbit_coins/graphics/drops.py) · [`art.py`](orbit_coins/graphics/art.py) | สไปรต์เหรียญ ดาวตก หางไฟ และแสงรอบวัตถุ |
-| [`feedback.py`](orbit_coins/graphics/feedback.py) · [`frenzy_effects.py`](orbit_coins/graphics/frenzy_effects.py) | ข้อความคะแนน เอฟเฟกต์กระทบ และแสงสีรุ้ง |
-| [`hazard_overlay.py`](orbit_coins/graphics/hazard_overlay.py) · [`event_icons.py`](orbit_coins/graphics/event_icons.py) | คำเตือน แถบเวลา และไอคอนเหตุการณ์ |
-| [`hud.py`](orbit_coins/graphics/hud.py) · [`widgets.py`](orbit_coins/graphics/widgets.py) | แถบคะแนน ปุ่ม และชิ้นส่วนหน้าจอ |
-| [`canvas.py`](orbit_coins/graphics/canvas.py) · [`shapes.py`](orbit_coins/graphics/shapes.py) · [`surfaces.py`](orbit_coins/graphics/surfaces.py) | พิกัดวาด รูปทรง และการปรับขนาดภาพ |
-| [`palette.py`](orbit_coins/graphics/palette.py) · [`easing.py`](orbit_coins/graphics/easing.py) | สีและจังหวะการเคลื่อนไหวที่ใช้ร่วมกัน |
-
-### หน้าจอและงานสนับสนุน
-
-| ไฟล์ | หน้าที่ |
-| --- | --- |
-| [`session.py`](orbit_coins/screens/session.py) · [`menu.py`](orbit_coins/screens/menu.py) · [`results.py`](orbit_coins/screens/results.py) | สลับหน้าจอ วาดเมนู และแสดงผลหลังจบรอบ |
-| [`display.py`](orbit_coins/services/display.py) · [`window.py`](orbit_coins/services/window.py) | เลือกความละเอียด สลับเต็มจอ และแปลงพิกัดเมาส์ |
-| [`audio.py`](orbit_coins/services/audio.py) · [`records.py`](orbit_coins/services/records.py) · [`typography.py`](orbit_coins/services/typography.py) | เสียง คะแนนสูงสุด และฟอนต์ |
-| [`requirements.txt`](requirements.txt) · [`pyproject.toml`](pyproject.toml) · [`.gitignore`](.gitignore) | ไลบรารี การตั้งค่าเครื่องมือตรวจโค้ด และไฟล์ที่ Git ข้าม |
-
-ไฟล์ประกอบอยู่ใน [`images/`](images/), [`sounds/`](sounds/), [`fonts/`](fonts/) และ [`docs/`](docs/) ฟอนต์ Barlow ใช้สัญญาอนุญาต OFL
-
-### ตรวจโค้ด
-
-ส่วนนี้สำหรับคนแก้เกม ชุดทดสอบจะจำลองการเล่นให้เองและบอกว่ากติกายังทำงานตามที่ตั้งใจไว้หรือเปล่า
-
-| ชุดทดสอบ | ตรวจอะไร |
-| --- | --- |
-| [เลเวลและคอมโบ](tests/test_rules.py) | ขึ้นเลเวลเมื่อเก็บทองถึงเกณฑ์ และได้ตัวคูณตามจำนวนเหรียญที่เก็บติดกัน |
-| [คะแนน ชีวิต และโบนัส](tests/test_round.py) | พลาดทองหรือชนเหรียญปลอมแล้วเสียอะไร ได้ชีวิตคืนเมื่อไร และคิดโบนัสจากเหตุการณ์ยังไง |
-| [เหตุการณ์พิเศษ](tests/test_hazards.py) | มีช่วงเตือนก่อนดาวตกกับพายุเริ่ม หยุดตามเวลา และเว้นช่องให้หลบใน Comet Sweep |
-| [เริ่มเกมจนเล่นรอบใหม่](tests/test_session.py) | กด Play พักและเล่นต่อ ใช้ชีวิตครบ ดูหน้าสรุป แล้วกด Play again เพื่อเริ่มรอบใหม่ |
-| [บันทึกคะแนน](tests/test_records.py) | เกมที่แพ็กเป็นไฟล์เล่นบน Windows เขียนและอ่านคะแนนสูงสุดได้ |
-
-เปิด PowerShell ในโฟลเดอร์เกม ติดตั้งเครื่องมือจาก [`requirements-dev.txt`](requirements-dev.txt) ครั้งแรก แล้วรันชุดทดสอบ
-
-```powershell
-py -3.13 -m pip install -r requirements-dev.txt
-py -3.13 -m pytest
-```
-
-ถ้าเห็น `passed` แสดงว่ากรณีที่ตรวจผ่าน ก่อนแจกเกม ลองเปิดไฟล์ `.exe` บน Windows จริงสักรอบ เช็กเมาส์ เต็มจอ เสียง และความลื่นตอน Comet Sweep ซ้อนกับ Frenzy
-
-คำสั่งสำหรับตรวจรูปแบบและคุณภาพโค้ด
-
-```powershell
-py -3.13 -m pip install ruff pylint
-ruff check .
-pylint my_game.py orbit_coins
-```
-
-### วัดเวลาในเกม
-
-เปิดเกมด้วย `cProfile` เล่นฉากที่อยากตรวจ แล้วกด Quit เพื่อดูว่าเกมใช้เวลากับส่วนไหนมากที่สุด
-
-```powershell
-py -3.13 -m cProfile -s cumulative my_game.py
-```
-
-### สร้างไฟล์เล่นเกมสำหรับ Windows
-
-ติดตั้งเครื่องมือสำหรับพัฒนาก่อน แล้วใช้ [`OrbitCoins.spec`](OrbitCoins.spec) แพ็กไฟล์เกมพร้อมภาพ เสียง และฟอนต์
-
-```powershell
-py -3.13 -m PyInstaller OrbitCoins.spec
-```
-
-เปิด `dist\OrbitCoins\OrbitCoins.exe` หรือบีบอัดทั้งโฟลเดอร์ `dist\OrbitCoins` ส่งให้คนอื่นเล่น ไฟล์ที่แพ็กแล้วเก็บคะแนนสูงสุดที่ `%LOCALAPPDATA%\OrbitCoins\best_score.json`
-
-### ทำเอฟเฟกต์ด้วย Effekseer
-
-ใช้ [Effekseer](https://effekseer.github.io/en/download.html) ออกแบบประกายไฟหรือแสงระเบิด ใน **Recorder** เลือก **Export as a single image** และตั้ง **Make transparent** เป็น **Original image** สำหรับเอฟเฟกต์โปร่งใสทั่วไป แล้วนำเฟรม PNG มาเล่นด้วย Pygame ดูตัวอย่างการตั้งค่าใน [คู่มือ Recorder](https://effekseer.github.io/Helps/18x/Tool/en/ToolReference/record.html)
+ถ้าจะลองแก้เกม ให้เริ่มที่ **[คู่มือผู้พัฒนา](docs/DEVELOPMENT.md)** มีวิธีติดตั้งเครื่องมือ รันเทสต์ ดูว่าไฟล์ไหนทำอะไร และสร้างไฟล์ `.exe` สำหรับส่งให้เพื่อนเล่น
 
 [กลับไปสารบัญ](#สารบัญ)
 
