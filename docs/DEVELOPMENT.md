@@ -53,6 +53,8 @@ pytest จำลองสถานการณ์แล้วเทียบผ�
 | [เหตุการณ์พิเศษ](../tests/test_hazards.py) | มีช่วงเตือนก่อนดาวตกกับพายุเริ่ม หยุดตามเวลา และเว้นช่องให้หลบใน Comet Sweep |
 | [เริ่มเกมจนเล่นรอบใหม่](../tests/test_session.py) | กด Play พักและเล่นต่อ ใช้ชีวิตครบ ดูหน้าสรุป แล้วกด Play again เพื่อเริ่มรอบใหม่ |
 | [บันทึกคะแนน](../tests/test_records.py) | จำลองการรันแบบแพ็กแล้ว ตรวจว่าเขียนและอ่านคะแนนสูงสุดจากโฟลเดอร์ข้อมูลผู้ใช้ได้ |
+| [ไอเท็ม](../tests/test_powerups.py) | เวลาปล่อยไอเท็ม แม่เหล็กดูดเหรียญเฉพาะที่อยู่ใกล้ และโล่กันได้ครั้งเดียวโดยไม่เสียคะแนน |
+| [การตั้งค่า](../tests/test_settings.py) | บันทึกและอ่านค่าเสียงกับเต็มจอ และรับมือไฟล์ที่ค่าเสีย |
 
 หลังติดตั้งไลบรารีสำหรับพัฒนาแล้ว ให้รันจากโฟลเดอร์เกม
 
@@ -96,6 +98,7 @@ py -3.13 -m pylint my_game.py orbit_coins
 | [`events.py`](../orbit_coins/core/events.py) | ข้อมูลเหตุการณ์ที่ใช้แสดงผล |
 | [`hazards.py`](../orbit_coins/core/hazards.py) | ลำดับช่วงพัก คำเตือน และเหตุการณ์ |
 | [`spawner.py`](../orbit_coins/core/spawner.py) | ปล่อยเหรียญปลอมและจัดแถวดาวตก |
+| [`powerups.py`](../orbit_coins/core/powerups.py) | เวลาปล่อยไอเท็ม แม่เหล็กดูดเหรียญ และโล่กันเหรียญปลอม |
 
 ### ภาพและเอฟเฟกต์
 
@@ -105,6 +108,7 @@ py -3.13 -m pylint my_game.py orbit_coins
 | [`ship.py`](../orbit_coins/graphics/ship.py) · [`thruster.py`](../orbit_coins/graphics/thruster.py) · [`alien_face.py`](../orbit_coins/graphics/alien_face.py) · [`ship_breakup.py`](../orbit_coins/graphics/ship_breakup.py) | ยาน เปลวเครื่องยนต์ สีหน้า และแอนิเมชันก่อนขึ้นหน้าสรุป |
 | [`drops.py`](../orbit_coins/graphics/drops.py) · [`art.py`](../orbit_coins/graphics/art.py) | สไปรต์เหรียญ ดาวตก หางไฟ และแสงรอบวัตถุ |
 | [`feedback.py`](../orbit_coins/graphics/feedback.py) · [`frenzy_effects.py`](../orbit_coins/graphics/frenzy_effects.py) | ข้อความคะแนน เอฟเฟกต์กระทบ และแสงสีรุ้ง |
+| [`power_effects.py`](../orbit_coins/graphics/power_effects.py) | ฟองโล่ วงแม่เหล็ก และแสงรอบไอเท็มที่กำลังตก |
 | [`hazard_overlay.py`](../orbit_coins/graphics/hazard_overlay.py) · [`event_icons.py`](../orbit_coins/graphics/event_icons.py) | คำเตือน แถบเวลา และไอคอนเหตุการณ์ |
 | [`hud.py`](../orbit_coins/graphics/hud.py) · [`widgets.py`](../orbit_coins/graphics/widgets.py) | แถบคะแนน ปุ่ม และชิ้นส่วนหน้าจอ |
 | [`canvas.py`](../orbit_coins/graphics/canvas.py) · [`shapes.py`](../orbit_coins/graphics/shapes.py) · [`surfaces.py`](../orbit_coins/graphics/surfaces.py) | พิกัดวาด รูปทรง และการปรับขนาดภาพ |
@@ -115,11 +119,31 @@ py -3.13 -m pylint my_game.py orbit_coins
 | ไฟล์ | หน้าที่ |
 | --- | --- |
 | [`session.py`](../orbit_coins/screens/session.py) · [`menu.py`](../orbit_coins/screens/menu.py) · [`results.py`](../orbit_coins/screens/results.py) | สลับหน้าจอ วาดเมนู และแสดงผลหลังจบรอบ |
+| [`settings.py`](../orbit_coins/screens/settings.py) | หน้าตั้งค่าเสียงและเต็มจอ |
 | [`display.py`](../orbit_coins/services/display.py) · [`window.py`](../orbit_coins/services/window.py) | เลือกความละเอียด สลับเต็มจอ และแปลงพิกัดเมาส์ |
-| [`audio.py`](../orbit_coins/services/audio.py) · [`records.py`](../orbit_coins/services/records.py) · [`typography.py`](../orbit_coins/services/typography.py) | เสียง คะแนนสูงสุดกับสถิติส่วนตัว และฟอนต์ |
+| [`audio.py`](../orbit_coins/services/audio.py) · [`music.py`](../orbit_coins/services/music.py) | เสียงเอฟเฟกต์ และเพลงหลายชั้นที่ค่อย ๆ ผสมตามสถานการณ์ |
+| [`records.py`](../orbit_coins/services/records.py) · [`settings.py`](../orbit_coins/services/settings.py) · [`storage.py`](../orbit_coins/services/storage.py) | คะแนนสูงสุด สถิติส่วนตัว ค่าที่ผู้เล่นตั้ง และตำแหน่งไฟล์ของผู้เล่น |
+| [`typography.py`](../orbit_coins/services/typography.py) | ฟอนต์ |
 | [`requirements.txt`](../requirements.txt) · [`pyproject.toml`](../pyproject.toml) · [`.gitignore`](../.gitignore) | ไลบรารี การตั้งค่าเครื่องมือตรวจโค้ด และไฟล์ที่ Git ข้าม |
 
-ไฟล์ประกอบอยู่ใน [`images/`](../images/), [`sounds/`](../sounds/), [`fonts/`](../fonts/) และ [`docs/`](../docs/) ฟอนต์ Barlow ใช้สัญญาอนุญาต OFL
+ไฟล์ประกอบอยู่ใน [`images/`](../images/), [`sounds/`](../sounds/), [`music/`](../music/), [`fonts/`](../fonts/) และ [`docs/`](../docs/) ฟอนต์ Barlow ใช้สัญญาอนุญาต OFL
+
+### เพลงประกอบ
+
+เพลงทั้ง 4 ไฟล์ใน [`music/`](../music/) สังเคราะห์ด้วยโค้ดจาก [`tools/compose_music.py`](../tools/compose_music.py) ไม่มีปัญหาลิขสิทธิ์ ทุกไฟล์ยาวเท่ากัน (16 ห้อง, 100 BPM) เพื่อให้เล่นพร้อมกันแล้วจังหวะตรงกันตลอด
+
+| ไฟล์ | เล่นเมื่อ |
+| --- | --- |
+| `menu_theme.ogg` | หน้าแรกและหน้าสรุปผล |
+| `game_base.ogg` | ตลอดรอบ (กลอง เบส แพด) |
+| `game_drive.ogg` | ดังขึ้นตามคอมโบ และเต็มที่ระหว่างพายุหรือดาวตก |
+| `game_frenzy.ogg` | ระหว่าง Frenzy |
+
+ถ้าจะแก้เพลง ให้ติดตั้ง `requirements-dev.txt` และ [FFmpeg](https://ffmpeg.org/) แล้วรัน
+
+```powershell
+py -3.13 tools/compose_music.py music
+```
 
 ## วัดเวลาในเกม
 
@@ -137,7 +161,7 @@ py -3.13 -m cProfile -s cumulative my_game.py
 py -3.13 -m PyInstaller OrbitCoins.spec
 ```
 
-เปิด `dist\OrbitCoins\OrbitCoins.exe` หรือบีบอัดทั้งโฟลเดอร์ `dist\OrbitCoins` ส่งให้คนอื่นเล่น ไฟล์ที่แพ็กแล้วเก็บคะแนนสูงสุดที่ `%LOCALAPPDATA%\OrbitCoins\best_score.json`
+เปิด `dist\OrbitCoins\OrbitCoins.exe` หรือบีบอัดทั้งโฟลเดอร์ `dist\OrbitCoins` ส่งให้คนอื่นเล่น ไฟล์ที่แพ็กแล้วเก็บคะแนนสูงสุดและค่าที่ตั้งไว้ที่ `%LOCALAPPDATA%\OrbitCoins\`
 
 ## ทำเอฟเฟกต์ด้วย Effekseer
 

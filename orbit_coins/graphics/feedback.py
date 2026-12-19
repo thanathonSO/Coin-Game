@@ -61,10 +61,16 @@ FEEDBACK_STYLE = {
     CoinEvent.HAZARD_CLEARED: FeedbackStyle(
         None, "#ffe9b0", "#ff9a5c", icon=EventIcon.CLEARED
     ),
+    CoinEvent.MAGNET_COLLECTED: FeedbackStyle(None, "#e2ccff", "#9d6dff", 40),
+    CoinEvent.SHIELD_COLLECTED: FeedbackStyle(None, "#ccf9ff", "#3cc8e8", 40),
+    CoinEvent.SHIELD_BLOCKED: FeedbackStyle(None, "#d8fbff", "#5fd4f0", 26),
 }
 SHOCKWAVE_SPARK_EVENTS = (
     CoinEvent.COMBO_UP,
     CoinEvent.HAZARD_CLEARED,
+    CoinEvent.MAGNET_COLLECTED,
+    CoinEvent.SHIELD_COLLECTED,
+    CoinEvent.SHIELD_BLOCKED,
 )
 IMPACT_RIPPLE_SECONDS = 0.24
 IMPACT_FLASH_SECONDS = 0.1

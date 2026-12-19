@@ -22,6 +22,7 @@ class DropStyle(NamedTuple):
     sprite: Surface
     tint: tuple[int, int, int]
     spin_phase: float
+    spins: bool = True
 
 
 def draw_drop(
@@ -35,7 +36,7 @@ def draw_drop(
     if not coin.is_released:
         return
 
-    sprite, tint, spin_phase = style
+    sprite, tint, spin_phase, spins = style
     coin_x = round(coin.previous_x + (coin.actor.x - coin.previous_x) * frame_blend)
     coin_y = round(coin.previous_y + (coin.actor.y - coin.previous_y) * frame_blend)
     half_height = sprite.get_height() // RENDER_SCALE // 2
@@ -52,7 +53,7 @@ def draw_drop(
         screen.blit(halo, (coin_x - 27, coin_y - 27))
 
     coin_face = sprite
-    if not coin.horizontal_drift:
+    if spins and not coin.horizontal_drift:
         spin = 0.84 + 0.16 * sin(visual_time * 8 + spin_phase)
         coin_face = _coin_face(sprite, round(sprite.get_width() * spin))
     screen.blit_hires_centered(coin_face, (coin_x, coin_y))

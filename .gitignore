@@ -8,3 +8,4 @@ dist/
 *.prof
 .vscode/
 best_score.json
+settings.json

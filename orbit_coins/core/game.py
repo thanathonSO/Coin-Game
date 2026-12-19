@@ -1,5 +1,7 @@
 """Rules of one round: scoring, lives, combo, frenzy and hazards."""
 
+from random import choice
+
 from orbit_coins.config import COIN_LANDING_Y, COIN_SPAWN_Y, DROP_LANES
 from orbit_coins.core.coin import FallingCoin
 from orbit_coins.core.combo import MAX_MULTIPLIER
@@ -13,6 +15,8 @@ from orbit_coins.core.levels import (
     level_start_gold,
 )
 from orbit_coins.core.player import Player
+from orbit_coins.core.powerups import START_LEVEL as POWER_START_LEVEL
+from orbit_coins.core.powerups import PowerKind, PowerUps
 from orbit_coins.core.round_state import MAX_LIVES, RoundStats, RoundTimers, ScoreBoard
 from orbit_coins.core.spawner import START_LEVEL as HAZARD_START_LEVEL
 from orbit_coins.core.spawner import HazardContext
@@ -70,6 +74,7 @@ class CoinGame:
         self.player = Player()
         self.drops = DropField()
         self.hazard = HazardEvent(COIN_SPAWN_Y, DROP_LANES)
+        self.powers = PowerUps(COIN_SPAWN_Y)
         self.scores = ScoreBoard(best_score=load_best_score())
         self.stat_records = load_stat_records()
         self.broken_records: tuple[str, ...] = ()
@@ -129,6 +134,7 @@ class CoinGame:
         )
         self.broken_records = ()
         self.hazard.reset()
+        self.powers.reset()
         self.drops.reset()
         self.feedback: list[CoinFeedback] = []
         self.player.reset()
@@ -160,6 +166,7 @@ class CoinGame:
         )
         self._update_drops(delta_seconds)
         if not self.is_game_over:
+            self._update_powers(delta_seconds)
             self._update_hazard(delta_seconds)
 
     def _age_feedback(self, delta_seconds: float) -> None:
@@ -195,6 +202,47 @@ class CoinGame:
         for decoy in list(self.drops.decoys):
             if self._resolve_decoy(decoy) is not None:
                 self.drops.recycle_decoy(self.rules, decoy)
+
+    def _update_powers(self, delta_seconds: float) -> None:
+        powers = self.powers
+        can_drop = (
+            self.level >= POWER_START_LEVEL
+            and not (self.hazard.is_active or self.hazard.is_warning)
+            and not self.is_frenzy
+        )
+        if powers.tick(delta_seconds, can_drop=can_drop):
+            powers.drop(self._open_power_lane(), self.rules.gravity)
+        if powers.is_falling:
+            powers.item.advance(delta_seconds)
+            if self.player.actor.colliderect(powers.item.actor):
+                self._collect_power()
+            elif powers.item.actor.bottom >= COIN_LANDING_Y:
+                powers.is_falling = False
+        ship_x = self.player.actor.x
+        powers.pull(self.drops.gold_coin, ship_x, delta_seconds)
+        if self.drops.is_bonus_falling:
+            powers.pull(self.drops.bonus_coin, ship_x, delta_seconds)
+
+    def _open_power_lane(self) -> int:
+        """A lane clear of the gold coin and the decoys."""
+        spacing = self.rules.lane_spacing
+        taken = [self.drops.gold_coin.landing_x] + [
+            decoy.landing_x for decoy in self.all_decoys
+        ]
+        lanes = [
+            lane
+            for lane in DROP_LANES
+            if all(abs(lane - other) >= spacing for other in taken)
+        ]
+        return choice(lanes or list(DROP_LANES))
+
+    def _collect_power(self) -> None:
+        kind = self.powers.collect()
+        if kind is PowerKind.MAGNET:
+            self._add_ship_feedback(CoinEvent.MAGNET_COLLECTED, "Magnet!")
+        else:
+            self._add_ship_feedback(CoinEvent.SHIELD_COLLECTED, "Shield!")
+        play_sound("power_up")
 
     def _update_hazard(self, delta_seconds: float) -> None:
         rules = self.rules
@@ -446,6 +494,12 @@ class CoinGame:
             return None
         is_comet = decoy.horizontal_drift != 0
         if self.player.actor.colliderect(decoy.actor):
+            if self.powers.absorb_hit():
+                self.feedback.append(
+                    CoinFeedback(CoinEvent.SHIELD_BLOCKED, decoy.actor.pos, "Blocked!")
+                )
+                play_sound("shield_block")
+                return CoinEvent.SHIELD_BLOCKED
             self.scores.score -= FAKE_COIN_PENALTY
             self._break_combo(one_tier_only=False)
             self.feedback.append(

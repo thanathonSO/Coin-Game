@@ -1,19 +1,16 @@
 """Best score and personal records saved on disk."""
 
 import json
-import os
-import sys
 from contextlib import suppress
 from pathlib import Path
+
+from orbit_coins.services.storage import user_data_file
 
 STAT_RECORD_NAMES = ("level", "gold", "perfect", "combo")
 
 
 def _record_file() -> Path:
-    if getattr(sys, "frozen", False):
-        local_data = Path(os.environ.get("LOCALAPPDATA", str(Path.home())))
-        return local_data / "OrbitCoins" / "best_score.json"
-    return Path(__file__).resolve().parents[2] / "best_score.json"
+    return user_data_file("best_score.json")
 
 
 def _read_records() -> dict:

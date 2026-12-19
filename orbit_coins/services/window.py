@@ -17,7 +17,13 @@ def open_window(size: tuple[int, int]) -> Surface:
     return display.set_mode(size, RESIZABLE)
 
 
+def is_fullscreen() -> bool:
+    """Whether the game fills the screen."""
+    return _windowed_size is not None
+
+
 def toggle_fullscreen() -> None:
+    """Switch between fullscreen and the last window size."""
     global _windowed_size
     try:
         if _windowed_size is None:

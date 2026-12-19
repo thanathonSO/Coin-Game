@@ -24,6 +24,9 @@ class CoinEvent(Enum):
     RAINBOW_CAUGHT = auto()
     FRENZY_STARTED = auto()
     HAZARD_CLEARED = auto()
+    MAGNET_COLLECTED = auto()
+    SHIELD_COLLECTED = auto()
+    SHIELD_BLOCKED = auto()
 
 
 @dataclass

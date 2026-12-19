@@ -2,6 +2,7 @@ import pytest
 from pgzero.keyboard import keys
 
 from orbit_coins.config import COIN_LANDING_Y, DROP_LANES
+from orbit_coins.graphics.widgets import Action
 from orbit_coins.services.records import load_best_score
 
 
@@ -89,3 +90,42 @@ def test_results_name_only_beaten_records_and_how_close_the_score_was(
     assert set(game.broken_records) == {"level", "perfect"}
     hint_text, _ = best_score_hint(game)
     assert hint_text == "Only 5 points from your best!"
+
+
+@pytest.mark.usefixtures("_game_assets", "_round_records")
+def test_music_follows_the_scene_and_the_combo():
+    from orbit_coins.screens.session import OrbitSession, Scene
+    from orbit_coins.services.music import MENU_MIX
+
+    session = OrbitSession()
+    assert session._music_mix() == MENU_MIX
+
+    session._run_action(Action.START)
+    assert session._music_mix().drive == 0
+    for _ in range(6):
+        session.game.stats.combo.extend()
+    assert session._music_mix().drive == 1
+
+    session._open_overlay(Scene.PAUSED)
+    assert session._music_mix().drive == 0
+
+
+@pytest.mark.usefixtures("_game_assets", "_round_records")
+def test_settings_open_from_pause_and_return_there(monkeypatch, tmp_path):
+    from orbit_coins.screens.session import OrbitSession, Scene
+    from orbit_coins.services import settings
+
+    monkeypatch.setattr(settings, "_settings_file", lambda: tmp_path / "s.json")
+    monkeypatch.setattr(settings, "_STORE", None)
+    session = OrbitSession()
+    session._run_action(Action.START)
+    session._open_overlay(Scene.PAUSED)
+    session._run_action(Action.SETTINGS)
+    assert session.scene is Scene.SETTINGS
+
+    session.key_down(keys.LEFT)
+    session.key_down(keys.ESCAPE)
+    session.update(1 / 60, False, False)
+
+    assert session.scene is Scene.PAUSED
+    assert settings.settings_store().current.music_volume == 5

@@ -19,6 +19,7 @@ from orbit_coins.core.game import (
     SHIP_BREAKUP_DELAY_SECONDS,
     CoinGame,
 )
+from orbit_coins.core.powerups import PowerKind
 from orbit_coins.graphics.art import art, comet_coin
 from orbit_coins.graphics.canvas import Canvas
 from orbit_coins.graphics.drops import DropStyle, draw_drop, glow
@@ -40,6 +41,11 @@ from orbit_coins.graphics.palette import (
     RUSH_COLOR,
     TEXT_OUTLINE,
 )
+from orbit_coins.graphics.power_effects import (
+    draw_magnet_field,
+    draw_pickup_ring,
+    draw_shield_bubble,
+)
 from orbit_coins.graphics.shapes import line
 from orbit_coins.graphics.ship import draw_ship
 from orbit_coins.graphics.ship_breakup import draw_ship_breakup
@@ -58,6 +64,10 @@ GOLD_TRAIL_TINT = (254, 184, 64)
 DECOY_TRAIL_TINT = (235, 78, 122)
 COMET_TRAIL_TINT = (237, 94, 103)
 BONUS_TRAIL_TINT = (80, 190, 255)
+PICKUP_TRAIL_TINTS = {
+    PowerKind.MAGNET: (170, 120, 255),
+    PowerKind.SHIELD: (90, 220, 250),
+}
 
 
 def draw_game(screen: Canvas, game: CoinGame, frame_blend: float) -> None:
@@ -88,13 +98,17 @@ def draw_game(screen: Canvas, game: CoinGame, frame_blend: float) -> None:
     _draw_flight_deck(screen, round(player_x), game.stats.combo)
     _draw_round_prompt(screen, game)
 
-    if game.timers.ready_seconds == 0:
-        _draw_drops(screen, game, visual_time, drop_blend)
-    if (
+    ship_center = (round(player_x), round(game.player.actor.y))
+    is_ship_whole = (
         not game.is_game_over
         or game.timers.game_over_age_seconds < SHIP_BREAKUP_DELAY_SECONDS
-    ):
+    )
+    if game.timers.ready_seconds == 0:
+        _draw_drops(screen, game, visual_time, drop_blend)
+    if is_ship_whole:
+        draw_magnet_field(screen, game, ship_center, visual_time)
         draw_ship(screen, game, player_x, visual_time)
+        draw_shield_bubble(screen, game, ship_center, visual_time)
     if game.is_game_over:
         draw_ship_breakup(
             screen,
@@ -120,11 +134,28 @@ def _draw_drops(
         draw_drop(screen, decoy, style, visual_time, frame_blend)
     if game.is_game_over:
         return
+    if game.powers.is_falling:
+        _draw_pickup(screen, game, visual_time, frame_blend)
     if game.drops.is_bonus_falling:
         style = _bonus_style(game, visual_time)
         draw_drop(screen, game.drops.bonus_coin, style, visual_time, frame_blend)
     style = DropStyle(art("coins"), GOLD_TRAIL_TINT, spin_phase=0)
     draw_drop(screen, game.drops.gold_coin, style, visual_time, frame_blend)
+
+
+def _draw_pickup(
+    screen: Canvas, game: CoinGame, visual_time: float, frame_blend: float
+) -> None:
+    item = game.powers.item
+    sprite_name = game.powers.kind.value
+    if item.is_released:
+        center_x = item.previous_x + (item.actor.x - item.previous_x) * frame_blend
+        center_y = item.previous_y + (item.actor.y - item.previous_y) * frame_blend
+        center = (round(center_x), round(center_y))
+        draw_pickup_ring(screen, sprite_name, center, visual_time)
+    tint = PICKUP_TRAIL_TINTS[game.powers.kind]
+    style = DropStyle(art(sprite_name), tint, spin_phase=0, spins=False)
+    draw_drop(screen, item, style, visual_time, frame_blend)
 
 
 def _bonus_style(game: CoinGame, visual_time: float) -> DropStyle:

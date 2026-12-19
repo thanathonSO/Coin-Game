@@ -27,6 +27,7 @@ class Action(Enum):
     RESUME = auto()
     RETRY = auto()
     MENU = auto()
+    SETTINGS = auto()
 
 
 @dataclass(frozen=True)
@@ -160,6 +161,15 @@ class ButtonGroup:
     def focused_action(self) -> Action:
         """Action of the focused button."""
         return self.buttons[self.focus_index].action
+
+    def focus_on(self, action: Action) -> None:
+        """Focus the button with this action without a sound."""
+        for index, button in enumerate(self.buttons):
+            if button.action is action:
+                self.focus_index = index
+                self.focus_amounts = [
+                    float(i == index) for i in range(len(self.buttons))
+                ]
 
     def move_focus(self, direction: int) -> None:
         """Focus the next or previous button."""

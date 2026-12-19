@@ -71,3 +71,9 @@ def polygon(surface, color, points, width=0):
     if not _is_scaled(surface):
         return raw.polygon(surface, color, points, width)
     return raw.polygon(surface, color, [_point(p) for p in points], _width(width))
+
+
+def arc(surface, color, box, start_angle, stop_angle, width=1):
+    if not _is_scaled(surface):
+        return raw.arc(surface, color, box, start_angle, stop_angle, width)
+    return raw.arc(surface, color, _box(box), start_angle, stop_angle, _width(width))

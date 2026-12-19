@@ -18,8 +18,8 @@ from orbit_coins.graphics.widgets import Action, Button, ButtonGroup, angled_pan
 from orbit_coins.services.display import RENDER_SCALE
 from orbit_coins.services.typography import DISPLAY_FONT, UI_FONT
 
-PAUSE_PANEL = Rect(136, 132, 448, 280)
-PAUSE_TITLE_Y = 192
+PAUSE_PANEL = Rect(136, 108, 448, 320)
+PAUSE_TITLE_Y = 166
 RESULTS_PANEL = Rect(96, 20, 528, 508)
 RESULTS_TITLE_Y = 74
 CONTENT_LEFT = 136
@@ -83,27 +83,38 @@ def prepare_results() -> None:
 def round_buttons(paused: bool) -> ButtonGroup:
     """Buttons for the pause or game over screen."""
     if paused:
-        primary = Button(
-            Action.RESUME, "Resume", Rect(176, 244, 368, 56), primary=True, font_size=28
+        return ButtonGroup(
+            (
+                Button(
+                    Action.RESUME,
+                    "Resume",
+                    Rect(176, 216, 368, 56),
+                    primary=True,
+                    font_size=28,
+                ),
+                Button(
+                    Action.SETTINGS, "Settings", Rect(176, 284, 368, 48), font_size=25
+                ),
+                Button(Action.MENU, "Main menu", Rect(176, 344, 368, 48), font_size=25),
+            )
         )
-        secondary = Button(
-            Action.MENU, "Main menu", Rect(176, 316, 368, 48), font_size=25
+    return ButtonGroup(
+        (
+            Button(
+                Action.RETRY,
+                "Play again",
+                Rect(CONTENT_LEFT, 392, CONTENT_WIDTH, 56),
+                primary=True,
+                font_size=28,
+            ),
+            Button(
+                Action.MENU,
+                "Main menu",
+                Rect(CONTENT_LEFT, 460, CONTENT_WIDTH, 48),
+                font_size=25,
+            ),
         )
-    else:
-        primary = Button(
-            Action.RETRY,
-            "Play again",
-            Rect(CONTENT_LEFT, 392, CONTENT_WIDTH, 56),
-            primary=True,
-            font_size=28,
-        )
-        secondary = Button(
-            Action.MENU,
-            "Main menu",
-            Rect(CONTENT_LEFT, 460, CONTENT_WIDTH, 48),
-            font_size=25,
-        )
-    return ButtonGroup((primary, secondary))
+    )
 
 
 def draw_round_overlay(
@@ -325,6 +336,11 @@ def draw_transition(screen: Canvas, progress: float) -> None:
     """Fade out before a new round."""
     overlay_alpha = round(170 * clamp(progress) ** 2)
     _draw_shade(screen, overlay_alpha)
+
+
+def draw_shade(screen: Canvas, alpha: int = SHADE_ALPHA) -> None:
+    """Darken everything behind a panel."""
+    _draw_shade(screen, alpha)
 
 
 def _draw_shade(screen: Canvas, alpha: int) -> None:

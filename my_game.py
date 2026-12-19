@@ -14,8 +14,11 @@ from pygame import K_F11, K_KP_ENTER, K_RETURN, KMOD_ALT, Surface, display, init
 from orbit_coins.config import WINDOW_HEIGHT, WINDOW_WIDTH
 from orbit_coins.graphics.canvas import Canvas
 from orbit_coins.screens.session import OrbitSession
+from orbit_coins.screens.settings import apply_settings, toggle_fullscreen_and_remember
 from orbit_coins.services import window
 from orbit_coins.services.audio import preload_sounds
+from orbit_coins.services.music import load_music
+from orbit_coins.services.settings import settings_store
 
 TITLE = "Orbit Coins"
 LOGICAL_SIZE = (WINDOW_WIDTH, WINDOW_HEIGHT)
@@ -38,6 +41,7 @@ def draw() -> None:
 def update(delta_seconds: float) -> None:
     """Advance the session by one frame."""
     preload_sounds()
+    load_music()
     moving_left = keyboard.left or keyboard.a
     moving_right = keyboard.right or keyboard.d
     session.update(delta_seconds, moving_left, moving_right)
@@ -46,7 +50,7 @@ def update(delta_seconds: float) -> None:
 def on_key_down(key: int, mod: int) -> None:
     """Toggle fullscreen on F11 or Alt+Enter, otherwise forward the key press."""
     if key == K_F11 or (key in (K_RETURN, K_KP_ENTER) and mod & KMOD_ALT):
-        window.toggle_fullscreen()
+        toggle_fullscreen_and_remember()
         return
     session.key_down(key)
 
@@ -78,7 +82,7 @@ def main() -> None:
     global session
     if sys.stderr is not None:
         faulthandler.enable()
-    mixer.pre_init(frequency=22050, size=-16, channels=2)
+    mixer.pre_init(frequency=44100, size=-16, channels=2, buffer=1024)
     init()
     loaders.set_root(__file__)
     engine = PGZeroGame(sys.modules[__name__])
@@ -86,6 +90,7 @@ def main() -> None:
     engine.screen = window.open_window((WIDTH, HEIGHT))
     engine.width, engine.height = WIDTH, HEIGHT
     engine.reinit_screen()
+    apply_settings(settings_store().current)
     session = OrbitSession()
     try:
         engine.run()
@@ -103,4 +108,5 @@ if __name__ == "__main__":
     main()
 elif getattr(sys, "_pgzrun", False):
     window.open_window((WIDTH, HEIGHT))
+    apply_settings(settings_store().current)
     session = OrbitSession()

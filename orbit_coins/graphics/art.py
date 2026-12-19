@@ -15,6 +15,8 @@ from pygame.transform import smoothscale
 from orbit_coins.services.display import RENDER_SCALE
 
 OVERSAMPLE = 4
+PNG_SPRITES = ("alien", "coins", "fake_coin", "bonus_coin")
+POWER_SIZE = 38
 COIN_SIZE = 36
 ALIEN_SIZE = (58, 54)
 
@@ -67,7 +69,7 @@ class _Brush:
 
 def art(name: str) -> Surface:
     """Sprite named like its PNG, at logical size times RENDER_SCALE."""
-    if RENDER_SCALE == 1 and name != "rainbow_coin":
+    if RENDER_SCALE == 1 and name in PNG_SPRITES:
         return getattr(images, name)
     return _ART_BUILDERS[name]()
 
@@ -226,10 +228,64 @@ def _with_mark(surface: Surface, mark) -> Surface:
     return surface
 
 
+def _power_orb(brush: _Brush, rim, glow, body) -> None:
+    middle = POWER_SIZE / 2
+    brush.circle(glow, (middle, middle), middle)
+    brush.circle(rim, (middle, middle), middle - 2.2)
+    brush.circle(body, (middle, middle), middle - 4.6)
+    shine = tuple(round(channel + (255 - channel) * 0.22) for channel in body)
+    brush.ellipse(shine, (10.5, 7.2, 12, 4.4))
+
+
+@cache
+def _power_magnet() -> Surface:
+    brush = _Brush((POWER_SIZE, POWER_SIZE))
+    _power_orb(brush, (190, 150, 255), (150, 105, 255, 70), (44, 28, 86))
+    red, red_dark, steel = (255, 96, 112), (205, 58, 82), (232, 240, 255)
+    center_x, center_y, outer, thickness = 19.0, 20.5, 8.6, 4.4
+    brush.circle(red_dark, (center_x, center_y + 0.8), outer)
+    brush.circle(red, (center_x, center_y), outer)
+    brush.circle((44, 28, 86), (center_x, center_y), outer - thickness)
+    brush.rect((44, 28, 86), (center_x - outer, center_y - 9.5, outer * 2, 9.5))
+    leg_top = center_y - 8.5
+    for leg_left in (center_x - outer, center_x + outer - thickness):
+        brush.rect(red, (leg_left, leg_top, thickness, 8.6))
+        brush.rect(steel, (leg_left, leg_top - 0.2, thickness, 3.4), radius=0.6)
+    return brush.finish()
+
+
+@cache
+def _power_shield() -> Surface:
+    brush = _Brush((POWER_SIZE, POWER_SIZE))
+    _power_orb(brush, (120, 232, 255), (70, 200, 245, 70), (14, 46, 74))
+    outline = (
+        (19, 8.2),
+        (28.4, 11.6),
+        (27.4, 20.5),
+        (19, 29.6),
+        (10.6, 20.5),
+        (9.6, 11.6),
+    )
+    inner = (
+        (19, 11.4),
+        (25.4, 13.8),
+        (24.7, 20.0),
+        (19, 26.2),
+        (13.3, 20.0),
+        (12.6, 13.8),
+    )
+    brush.polygon((198, 250, 255), outline)
+    brush.polygon((52, 190, 228), inner)
+    brush.polygon((140, 232, 252), ((19, 11.4), (25.4, 13.8), (24.7, 20.0), (19, 26.2)))
+    return brush.finish()
+
+
 _ART_BUILDERS = {
     "alien": _alien,
     "coins": _gold_coin,
     "fake_coin": _fake_coin,
     "bonus_coin": _bonus_coin,
     "rainbow_coin": _rainbow_coin,
+    "power_magnet": _power_magnet,
+    "power_shield": _power_shield,
 }

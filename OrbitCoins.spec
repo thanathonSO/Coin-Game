@@ -3,7 +3,9 @@ from pathlib import Path
 from PyInstaller.utils.hooks import collect_data_files
 
 project = Path(SPECPATH)
-game_assets = [(str(project / name), name) for name in ("images", "sounds", "fonts")]
+game_assets = [
+    (str(project / name), name) for name in ("images", "sounds", "music", "fonts")
+]
 
 analysis = Analysis(
     [str(project / "my_game.py")],
