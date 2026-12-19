@@ -18,6 +18,7 @@ class FallingCoin:
         self.previous_y = float(spawn_y)
         self.release_in_seconds = 0.0
         self.gravity_pixels_per_second_squared = 0.0
+        self.passed_close = False
 
     @property
     def is_released(self) -> bool:
@@ -41,6 +42,7 @@ class FallingCoin:
         self.vertical_speed = 0.0
         self.release_in_seconds = delay_seconds
         self.gravity_pixels_per_second_squared = gravity_pixels_per_second_squared
+        self.passed_close = False
 
     def advance(self, delta_seconds: float) -> None:
         """Count down the delay, then fall for the remaining time."""

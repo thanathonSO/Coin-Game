@@ -30,6 +30,7 @@ EDGE_PEAK_ALPHA = 54
 BURST_SECONDS = 0.46
 BURST_FRAME_COUNT = 18
 BURST_SIZE = 200
+RAINBOW_FLOW_SPEED = 46
 
 
 def prepare_frenzy_effects() -> None:
@@ -83,6 +84,31 @@ def rainbow_label(text: str, fontsize: int) -> Surface:
     pixels3d(strip)[:, 0] = _rainbow_gradient(np.linspace(0, 1, width))
     label.blit(scale(strip, (width, height)), (0, 0), special_flags=BLEND_RGBA_MULT)
     return label
+
+
+def draw_rainbow_meter(
+    screen: Canvas, track: Rect, share: float, visual_time: float
+) -> None:
+    """Fill a bar with a rainbow that flows along it."""
+    filled_width = round(track.width * share) * RENDER_SCALE
+    if filled_width <= 0:
+        return
+    strip = _flowing_strip(track.width, track.height)
+    offset = round(visual_time * RAINBOW_FLOW_SPEED * RENDER_SCALE) % (
+        track.width * RENDER_SCALE
+    )
+    visible = strip.subsurface((offset, 0, filled_width, strip.get_height()))
+    screen.blit_hires(visible, track.topleft)
+
+
+@lru_cache(maxsize=4)
+def _flowing_strip(width: int, height: int) -> Surface:
+    """Two rainbow cycles side by side so any window of one width loops."""
+    pixel_width = width * RENDER_SCALE
+    strip = Surface((2 * pixel_width, 1))
+    phase = np.arange(2 * pixel_width) / pixel_width % 1
+    pixels3d(strip)[:, 0] = _rainbow_gradient(phase)
+    return scale(strip, (2 * pixel_width, height * RENDER_SCALE))
 
 
 def frenzy_edge_strength(seconds_left: float, age_seconds: float) -> float:

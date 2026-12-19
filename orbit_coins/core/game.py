@@ -2,6 +2,7 @@
 
 from orbit_coins.config import COIN_LANDING_Y, COIN_SPAWN_Y, DROP_LANES
 from orbit_coins.core.coin import FallingCoin
+from orbit_coins.core.combo import MAX_MULTIPLIER
 from orbit_coins.core.events import FEEDBACK_DURATION_SECONDS, CoinEvent, CoinFeedback
 from orbit_coins.core.falling import DropField
 from orbit_coins.core.hazards import HazardEvent
@@ -16,7 +17,12 @@ from orbit_coins.core.round_state import MAX_LIVES, RoundStats, RoundTimers, Sco
 from orbit_coins.core.spawner import START_LEVEL as HAZARD_START_LEVEL
 from orbit_coins.core.spawner import HazardContext
 from orbit_coins.services.audio import play_sound
-from orbit_coins.services.records import load_best_score, save_best_score
+from orbit_coins.services.records import (
+    load_best_score,
+    load_stat_records,
+    save_best_score,
+    save_stat_records,
+)
 
 LIFE_REWARD_STREAK = 10
 PERFECT_CATCH_RADIUS = 14
@@ -37,6 +43,10 @@ RAINBOW_COIN_POINTS = 10
 FRENZY_SECONDS = 5.0
 FRENZY_POINT_FACTOR = 2
 DECOY_LAND_SOUND_GAP_SECONDS = 0.14
+NEAR_MISS_GAP = 18
+NEAR_MISS_POINTS = 1
+NEAR_MISS_SOUND_GAP_SECONDS = 0.12
+FRENZY_CHARGE_GOAL = 10
 
 
 def _points_label(points: int, multiplier: int, *, is_perfect: bool = False) -> str:
@@ -61,6 +71,8 @@ class CoinGame:
         self.drops = DropField()
         self.hazard = HazardEvent(COIN_SPAWN_Y, DROP_LANES)
         self.scores = ScoreBoard(best_score=load_best_score())
+        self.stat_records = load_stat_records()
+        self.broken_records: tuple[str, ...] = ()
         self.start_new_round()
 
     @property
@@ -96,6 +108,11 @@ class CoinGame:
         return self.timers.frenzy_seconds_left > 0
 
     @property
+    def frenzy_charge_share(self) -> float:
+        """Share of the combo frenzy gauge that is filled."""
+        return self.stats.frenzy_charge / FRENZY_CHARGE_GOAL
+
+    @property
     def score_factor(self) -> int:
         """Point multiplier from frenzy or a hazard."""
         frenzy_factor = FRENZY_POINT_FACTOR if self.is_frenzy else 1
@@ -108,7 +125,9 @@ class CoinGame:
         self.timers = RoundTimers(
             ready_seconds=READY_DURATION_SECONDS,
             last_decoy_land_sound_seconds=-DECOY_LAND_SOUND_GAP_SECONDS,
+            last_near_miss_sound_seconds=-NEAR_MISS_SOUND_GAP_SECONDS,
         )
+        self.broken_records = ()
         self.hazard.reset()
         self.drops.reset()
         self.feedback: list[CoinFeedback] = []
@@ -248,10 +267,14 @@ class CoinGame:
         if multiplier_rose:
             self._add_ship_feedback(CoinEvent.COMBO_UP)
         life_restored = self._restore_life_on_streak_milestone()
+        frenzy_started = self._charge_frenzy(2 if is_perfect else 1)
         self._queue_gold_drop()
         leveled_up = self.level > previous_level
         if leveled_up:
             self._start_new_level()
+        if frenzy_started and not leveled_up:
+            play_sound("rainbow")
+            return
         play_sound(
             _catch_sound_name(
                 leveled_up, multiplier_rose or life_restored, self.stats.combo.streak
@@ -293,11 +316,33 @@ class CoinGame:
         label = "Free miss" if is_free_miss else None
         self.feedback.append(CoinFeedback(CoinEvent.GOLD_MISSED, miss_position, label))
         if self.is_game_over:
-            if self.scores.is_new_best:
-                save_best_score(self.scores.best_score)
+            self._save_records()
             return
         play_sound("misscoin")
         self._queue_gold_drop()
+
+    def _save_records(self) -> None:
+        if self.scores.is_new_best:
+            save_best_score(self.scores.best_score)
+        round_stats = {
+            "level": self.level,
+            "gold": self.stats.gold_coins_caught,
+            "perfect": self.stats.perfect_catches,
+            "combo": self.stats.combo.best_streak,
+        }
+        self.broken_records = tuple(
+            name
+            for name, value in round_stats.items()
+            if 0 < self.stat_records[name] < value
+        )
+        improved = {
+            name: value
+            for name, value in round_stats.items()
+            if value > self.stat_records[name]
+        }
+        if improved:
+            self.stat_records |= improved
+            save_stat_records(improved)
 
     def _restore_life_on_streak_milestone(self) -> bool:
         reached_milestone = self.stats.unbroken_catches % LIFE_REWARD_STREAK == 0
@@ -349,12 +394,26 @@ class CoinGame:
         self.drops.clear_bonus()
         self._restore_life_on_streak_milestone()
 
-    def _start_frenzy(self, position: tuple[float, float]) -> None:
+    def _charge_frenzy(self, amount: int) -> bool:
+        """Fill the gauge at top combo and start frenzy when it is full."""
+        if self.is_frenzy or self.stats.combo.multiplier < MAX_MULTIPLIER:
+            return False
+        self.stats.frenzy_charge += amount
+        if self.stats.frenzy_charge < FRENZY_CHARGE_GOAL:
+            return False
+        ship_position = (self.player.actor.x, self.player.actor.top)
+        self._start_frenzy(ship_position, "Combo Frenzy!")
+        return True
+
+    def _start_frenzy(
+        self, position: tuple[float, float], label: str | None = None
+    ) -> None:
         if not self.is_frenzy:
             self.timers.frenzy_started_at_seconds = self.timers.elapsed_seconds
         self.timers.frenzy_seconds_left = FRENZY_SECONDS
+        self.stats.frenzy_charge = 0
         self.feedback.append(
-            CoinFeedback(CoinEvent.FRENZY_STARTED, position, rainbow=True)
+            CoinFeedback(CoinEvent.FRENZY_STARTED, position, label, rainbow=True)
         )
 
     def _bonus_sound_name(self, multiplier_rose: bool) -> str:
@@ -365,6 +424,7 @@ class CoinGame:
     def _break_combo(self, *, one_tier_only: bool) -> None:
         had_multiplier = self.stats.combo.multiplier > 1
         self.stats.unbroken_catches = 0
+        self.stats.frenzy_charge = 0
         if one_tier_only:
             self.stats.combo.drop_one_tier()
         else:
@@ -393,14 +453,49 @@ class CoinGame:
             )
             play_sound("fakecoin")
             return CoinEvent.FAKE_CAUGHT
+        if self._is_passing_close(decoy):
+            decoy.passed_close = True
         if decoy.actor.bottom >= COIN_LANDING_Y:
             impact_position = (decoy.actor.x, COIN_LANDING_Y)
             self.feedback.append(
                 CoinFeedback(CoinEvent.DECOY_LANDED, impact_position, comet=is_comet)
             )
             self._play_decoy_landing_sound()
+            if decoy.passed_close:
+                self._reward_near_miss(decoy)
             return CoinEvent.DECOY_LANDED
         return None
+
+    def _is_passing_close(self, decoy: FallingCoin) -> bool:
+        ship = self.player.actor
+        is_beside_ship = decoy.actor.bottom > ship.top and decoy.actor.top < ship.bottom
+        side_gap = max(decoy.actor.left - ship.right, ship.left - decoy.actor.right)
+        return is_beside_ship and 0 < side_gap <= NEAR_MISS_GAP
+
+    def _reward_near_miss(self, decoy: FallingCoin) -> None:
+        """Pay a little for dodging a decoy by a hair."""
+        points = NEAR_MISS_POINTS * self.stats.combo.multiplier * self.score_factor
+        self.scores.award(points)
+        self.stats.near_misses += 1
+        ship = self.player.actor
+        side = 1 if decoy.actor.x > ship.x else -1
+        position = (ship.x + side * (ship.width / 2 + 10), ship.centery)
+        self.feedback.append(
+            CoinFeedback(
+                CoinEvent.NEAR_MISS,
+                position,
+                f"Near miss +{points}",
+                rainbow=self.is_frenzy,
+            )
+        )
+        if self._charge_frenzy(1):
+            play_sound("rainbow")
+        elif (
+            self.timers.elapsed_seconds - self.timers.last_near_miss_sound_seconds
+            >= NEAR_MISS_SOUND_GAP_SECONDS
+        ):
+            play_sound("near_miss")
+            self.timers.last_near_miss_sound_seconds = self.timers.elapsed_seconds
 
     def _play_decoy_landing_sound(self) -> None:
         if (

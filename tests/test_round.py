@@ -160,3 +160,58 @@ def test_only_dodging_hazard_objects_earns_the_clear_bonus(game, kind, hit, poin
 
     assert game.hazard.phase is HazardPhase.CALM
     assert game.scores.score == points
+
+
+def drop_decoy_beside_ship(game, gap):
+    decoy = game.drops.decoys[0]
+    ship = game.player.actor
+    decoy.queue_drop(0, 0, 400)
+    decoy.actor.left = ship.right + gap
+    decoy.actor.bottom = ship.bottom - 2
+    game.update(STEP, False, False)
+    decoy.actor.bottom = COIN_LANDING_Y
+    game.update(STEP, False, False)
+
+
+def test_dodging_a_decoy_by_a_hair_pays_a_near_miss(game):
+    drop_decoy_beside_ship(game, gap=6)
+
+    assert game.stats.near_misses == 1
+    assert game.scores.score == 1
+    assert any(item.event is CoinEvent.NEAR_MISS for item in game.feedback)
+
+
+def test_a_decoy_far_from_the_ship_is_not_a_near_miss(game):
+    drop_decoy_beside_ship(game, gap=60)
+
+    assert game.stats.near_misses == 0
+    assert game.scores.score == 0
+
+
+def reach_top_combo(game):
+    for _ in range(15):
+        game.stats.combo.extend()
+
+
+def test_catches_at_top_combo_fill_the_gauge_and_start_frenzy(game):
+    reach_top_combo(game)
+    for _ in range(9):
+        game.stats.combo.extend()
+        assert not game._charge_frenzy(1)
+    assert game.frenzy_charge_share == 0.9
+
+    assert game._charge_frenzy(1)
+    assert game.is_frenzy
+    assert game.stats.frenzy_charge == 0
+    assert any(item.label == "Combo Frenzy!" for item in game.feedback)
+
+
+def test_gauge_only_fills_at_top_combo_and_empties_when_combo_breaks(game):
+    assert not game._charge_frenzy(1)
+    assert game.stats.frenzy_charge == 0
+
+    reach_top_combo(game)
+    game._charge_frenzy(4)
+    game._break_combo(one_tier_only=True)
+
+    assert game.stats.frenzy_charge == 0

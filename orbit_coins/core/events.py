@@ -18,6 +18,7 @@ class CoinEvent(Enum):
     COMBO_BROKEN = auto()
     PERFECT_CATCH = auto()
     CLOSE_CALL = auto()
+    NEAR_MISS = auto()
     BONUS_CAUGHT = auto()
     BONUS_MISSED = auto()
     RAINBOW_CAUGHT = auto()

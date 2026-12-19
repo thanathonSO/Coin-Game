@@ -1,7 +1,7 @@
 """Pause and game over overlays."""
 
 from functools import cache, lru_cache
-from math import cos, pi, sin, tau
+from math import ceil, cos, pi, sin, tau
 from typing import NamedTuple
 
 from pgzero.loaders import images
@@ -18,11 +18,15 @@ from orbit_coins.graphics.widgets import Action, Button, ButtonGroup, angled_pan
 from orbit_coins.services.display import RENDER_SCALE
 from orbit_coins.services.typography import DISPLAY_FONT, UI_FONT
 
-PAUSE_PANEL = Rect(91, 101, 538, 337)
-RESULTS_PANEL = Rect(82, 28, 556, 496)
-RESULTS_TITLE_Y = 88
-SCORE_BOX_TOP = 132
-SCORE_BOX_SIZE = (217, 84)
+PAUSE_PANEL = Rect(136, 132, 448, 280)
+PAUSE_TITLE_Y = 192
+RESULTS_PANEL = Rect(96, 20, 528, 508)
+RESULTS_TITLE_Y = 74
+CONTENT_LEFT = 136
+CONTENT_WIDTH = 448
+SCORE_BOX_TOP = 126
+SCORE_BOX_GAP = 16
+SCORE_BOX_SIZE = ((CONTENT_WIDTH - SCORE_BOX_GAP) // 2, 76)
 RESULTS_MUTED_TEXT = "#bfd0e8"
 SHADE_ALPHA = 195
 SHADE_FADE_SECONDS = 0.2
@@ -34,17 +38,27 @@ STAT_REVEAL_STEP_SECONDS = 0.12
 STAT_FADE_SECONDS = 0.25
 STAT_POP_SECONDS = 0.35
 STAT_COUNT_SECONDS = 0.6
-STAT_CENTERS_X = (185, 302, 419, 536)
-STAT_ICON_SIZE = 40
-STAT_ICON_Y = 256
-STAT_VALUE_Y = 300
-STAT_LABEL_Y = 326
-RESULT_STATS = (
-    ("result_level", "Level"),
-    ("result_gold", "Gold"),
-    ("result_perfect", "Perfect"),
-    ("result_combo", "Best combo"),
+STAT_CENTERS_X = tuple(
+    CONTENT_LEFT + CONTENT_WIDTH * (2 * i + 1) // 8 for i in range(4)
 )
+STAT_ICON_SIZE = 40
+STAT_ICON_Y = 284
+STAT_VALUE_Y = 326
+STAT_LABEL_Y = 352
+RESULT_STATS = (
+    ("result_level", "Level", "level"),
+    ("result_gold", "Gold", "gold"),
+    ("result_perfect", "Perfect", "perfect"),
+    ("result_combo", "Best combo", "combo"),
+)
+RECORD_BADGE_DELAY_SECONDS = 0.3
+RECORD_BADGE_OFFSET = (25, -20)
+RECORD_BADGE_SIZE = (38, 17)
+HINT_Y = 228
+HINT_RISE_PIXELS = 10
+HINT_FADE_SECONDS = 0.35
+CLOSE_TO_BEST_SHARE = 0.25
+CLOSE_TO_BEST_MINIMUM = 5
 BURST_SECONDS = 0.7
 BURST_SPARK_COUNT = 14
 BURST_TRAVEL_PIXELS = 46
@@ -62,7 +76,7 @@ class ScoreBox(NamedTuple):
 
 def prepare_results() -> None:
     """Build the cached icons before they are needed."""
-    for icon_name, _ in RESULT_STATS:
+    for icon_name, _, _ in RESULT_STATS:
         _sized_icon(icon_name, STAT_ICON_SIZE * RENDER_SCALE)
 
 
@@ -70,21 +84,24 @@ def round_buttons(paused: bool) -> ButtonGroup:
     """Buttons for the pause or game over screen."""
     if paused:
         primary = Button(
-            Action.RESUME, "Resume", Rect(146, 231, 428, 66), primary=True, font_size=30
+            Action.RESUME, "Resume", Rect(176, 244, 368, 56), primary=True, font_size=28
         )
         secondary = Button(
-            Action.MENU, "Main menu", Rect(146, 323, 428, 58), font_size=27
+            Action.MENU, "Main menu", Rect(176, 316, 368, 48), font_size=25
         )
     else:
         primary = Button(
             Action.RETRY,
             "Play again",
-            Rect(126, 366, 468, 60),
+            Rect(CONTENT_LEFT, 392, CONTENT_WIDTH, 56),
             primary=True,
-            font_size=30,
+            font_size=28,
         )
         secondary = Button(
-            Action.MENU, "Main menu", Rect(126, 440, 468, 54), font_size=27
+            Action.MENU,
+            "Main menu",
+            Rect(CONTENT_LEFT, 460, CONTENT_WIDTH, 48),
+            font_size=25,
         )
     return ButtonGroup((primary, secondary))
 
@@ -103,9 +120,9 @@ def draw_round_overlay(
     line(screen.surface, accent, (panel.left + 30, top_y), (panel.left + 126, top_y), 2)
     screen.draw.text(
         "Paused" if paused else "Game over",
-        center=(CENTER_X, 169 if paused else RESULTS_TITLE_Y),
+        center=(CENTER_X, PAUSE_TITLE_Y if paused else RESULTS_TITLE_Y),
         fontname=DISPLAY_FONT,
-        fontsize=84 if paused else 80,
+        fontsize=66 if paused else 62,
         color=LIGHT_TEXT,
     )
     if not paused:
@@ -118,8 +135,9 @@ def _counted(value: int, age_seconds: float) -> int:
 
 
 def _draw_results(screen: Canvas, game: CoinGame, age_seconds: float) -> None:
-    final_bounds = Rect((126, SCORE_BOX_TOP), SCORE_BOX_SIZE)
-    best_bounds = Rect((377, SCORE_BOX_TOP), SCORE_BOX_SIZE)
+    final_bounds = Rect((CONTENT_LEFT, SCORE_BOX_TOP), SCORE_BOX_SIZE)
+    best_left = CONTENT_LEFT + SCORE_BOX_SIZE[0] + SCORE_BOX_GAP
+    best_bounds = Rect((best_left, SCORE_BOX_TOP), SCORE_BOX_SIZE)
     final_score = _counted(game.scores.score, age_seconds)
     _draw_score_box(screen, final_bounds, ScoreBox("Final score", final_score, GOLD))
     if game.scores.is_new_best:
@@ -131,22 +149,58 @@ def _draw_results(screen: Canvas, game: CoinGame, age_seconds: float) -> None:
         box = ScoreBox("Best score", game.scores.best_score, LIGHT_TEXT)
         _draw_score_box(screen, best_bounds, box)
     _draw_stats(screen, game, age_seconds)
+    _draw_best_score_hint(screen, game, age_seconds - NEW_BEST_REVEAL_SECONDS)
+
+
+def best_score_hint(game: CoinGame) -> tuple[str, str] | None:
+    """A line about how this score compares with the best, and its color."""
+    score = game.scores.score
+    previous_best = game.scores.previous_best_score
+    if previous_best == 0 or score == 0:
+        return None
+    if game.scores.is_new_best:
+        return f"+{score - previous_best} over your old best!", MINT
+    gap = previous_best - score
+    if gap == 0:
+        return "Tied your best! One more coin next time", GOLD
+    close_enough = max(CLOSE_TO_BEST_MINIMUM, ceil(previous_best * CLOSE_TO_BEST_SHARE))
+    if gap <= close_enough:
+        noun = "point" if gap == 1 else "points"
+        return f"Only {gap} {noun} from your best!", GOLD
+    return None
+
+
+def _draw_best_score_hint(screen: Canvas, game: CoinGame, hint_age: float) -> None:
+    hint = best_score_hint(game)
+    if hint is None or hint_age <= 0:
+        return
+    text, color = hint
+    arrival = smoothstep(hint_age / HINT_FADE_SECONDS)
+    pop = 1 + 0.12 * sin(pi * clamp(hint_age / HINT_FADE_SECONDS))
+    screen.draw.text(
+        text,
+        center=(CENTER_X, HINT_Y + round(HINT_RISE_PIXELS * (1 - arrival))),
+        fontname=DISPLAY_FONT,
+        fontsize=round(21 * pop),
+        color=color,
+        alpha=arrival,
+    )
 
 
 def _draw_score_box(screen: Canvas, bounds: Rect, box: ScoreBox) -> None:
     angled_panel(screen, bounds, "#172844", "#426185", bevel=12)
     screen.draw.text(
         box.label,
-        center=(bounds.centerx, bounds.top + 19),
+        center=(bounds.centerx, bounds.top + 18),
         fontname=UI_FONT,
-        fontsize=20,
+        fontsize=19,
         color=box.label_color,
     )
     screen.draw.text(
         str(box.value),
-        center=(bounds.centerx, bounds.top + 56),
+        center=(bounds.centerx, bounds.top + 50),
         fontname=DISPLAY_FONT,
-        fontsize=48,
+        fontsize=44,
         color=box.value_color,
     )
 
@@ -159,7 +213,7 @@ def _draw_stats(screen: Canvas, game: CoinGame, age_seconds: float) -> None:
         game.stats.combo.best_streak,
     )
     stats = zip(STAT_CENTERS_X, RESULT_STATS, values, strict=True)
-    for index, (center_x, (icon_name, label), value) in enumerate(stats):
+    for index, (center_x, (icon_name, label, record_name), value) in enumerate(stats):
         reveal_age = (
             age_seconds - STAT_REVEAL_START_SECONDS - index * STAT_REVEAL_STEP_SECONDS
         )
@@ -185,6 +239,36 @@ def _draw_stats(screen: Canvas, game: CoinGame, age_seconds: float) -> None:
             color=RESULTS_MUTED_TEXT,
             alpha=reveal,
         )
+        if record_name in game.broken_records:
+            badge_age = reveal_age - STAT_COUNT_SECONDS - RECORD_BADGE_DELAY_SECONDS
+            _draw_record_badge(screen, (center_x, STAT_ICON_Y), badge_age)
+
+
+def _draw_record_badge(
+    screen: Canvas, icon_center: tuple[int, int], badge_age: float
+) -> None:
+    """A small NEW tag that pops onto a stat that beat its personal record."""
+    if badge_age <= 0:
+        return
+    progress = clamp(badge_age / STAT_POP_SECONDS)
+    scale = smoothstep(progress) + 0.25 * sin(pi * progress)
+    width, height = (round(side * scale) for side in RECORD_BADGE_SIZE)
+    if width < 2 or height < 2:
+        return
+    center = (
+        icon_center[0] + RECORD_BADGE_OFFSET[0],
+        icon_center[1] + RECORD_BADGE_OFFSET[1],
+    )
+    badge = Rect(0, 0, width, height)
+    badge.center = center
+    rect(screen.surface, MINT, badge, border_radius=height // 2)
+    screen.draw.text(
+        "NEW",
+        center=center,
+        fontname=DISPLAY_FONT,
+        fontsize=round(15 * scale),
+        color=PANEL_COLOR,
+    )
 
 
 @cache

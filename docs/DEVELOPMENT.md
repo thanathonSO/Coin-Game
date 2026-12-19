@@ -116,7 +116,7 @@ py -3.13 -m pylint my_game.py orbit_coins
 | --- | --- |
 | [`session.py`](../orbit_coins/screens/session.py) · [`menu.py`](../orbit_coins/screens/menu.py) · [`results.py`](../orbit_coins/screens/results.py) | สลับหน้าจอ วาดเมนู และแสดงผลหลังจบรอบ |
 | [`display.py`](../orbit_coins/services/display.py) · [`window.py`](../orbit_coins/services/window.py) | เลือกความละเอียด สลับเต็มจอ และแปลงพิกัดเมาส์ |
-| [`audio.py`](../orbit_coins/services/audio.py) · [`records.py`](../orbit_coins/services/records.py) · [`typography.py`](../orbit_coins/services/typography.py) | เสียง คะแนนสูงสุด และฟอนต์ |
+| [`audio.py`](../orbit_coins/services/audio.py) · [`records.py`](../orbit_coins/services/records.py) · [`typography.py`](../orbit_coins/services/typography.py) | เสียง คะแนนสูงสุดกับสถิติส่วนตัว และฟอนต์ |
 | [`requirements.txt`](../requirements.txt) · [`pyproject.toml`](../pyproject.toml) · [`.gitignore`](../.gitignore) | ไลบรารี การตั้งค่าเครื่องมือตรวจโค้ด และไฟล์ที่ Git ข้าม |
 
 ไฟล์ประกอบอยู่ใน [`images/`](../images/), [`sounds/`](../sounds/), [`fonts/`](../fonts/) และ [`docs/`](../docs/) ฟอนต์ Barlow ใช้สัญญาอนุญาต OFL

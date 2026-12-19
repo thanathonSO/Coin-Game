@@ -39,6 +39,8 @@ class RoundStats:
     gold_coins_caught: int = 0
     perfect_catches: int = 0
     unbroken_catches: int = 0
+    near_misses: int = 0
+    frenzy_charge: int = 0
     combo: ComboTracker = field(default_factory=ComboTracker)
 
 
@@ -48,6 +50,7 @@ class RoundTimers:
 
     ready_seconds: float
     last_decoy_land_sound_seconds: float
+    last_near_miss_sound_seconds: float
     elapsed_seconds: float = 0.0
     game_over_age_seconds: float = 0.0
     level_banner_seconds: float = 0.0

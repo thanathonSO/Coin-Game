@@ -57,6 +57,7 @@ class Mood(Enum):
 EVENT_MOODS = {
     CoinEvent.PERFECT_CATCH: (Mood.EXCITED, 0.6),
     CoinEvent.CLOSE_CALL: (Mood.EXCITED, 0.6),
+    CoinEvent.NEAR_MISS: (Mood.SURPRISED, 0.45),
     CoinEvent.LIFE_GAINED: (Mood.HAPPY, 0.6),
     CoinEvent.GOLD_CAUGHT: (Mood.HAPPY, 0.5),
     CoinEvent.BONUS_CAUGHT: (Mood.HAPPY, 0.5),

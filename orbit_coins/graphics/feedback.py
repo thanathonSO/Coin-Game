@@ -49,6 +49,7 @@ FEEDBACK_STYLE = {
     CoinEvent.COMBO_BROKEN: FeedbackStyle(None, "#ff9bb1", "#b75b8d", 64),
     CoinEvent.PERFECT_CATCH: FeedbackStyle(None, "#fff1b3", "#e6b85c"),
     CoinEvent.CLOSE_CALL: FeedbackStyle(None, "#ffc58a", "#e0803c", 69),
+    CoinEvent.NEAR_MISS: FeedbackStyle(None, "#a6f4ff", "#3fb3e0", 44),
     CoinEvent.BONUS_CAUGHT: FeedbackStyle(
         None, "#a8e6ff", "#3fa7e6", icon=EventIcon.BONUS
     ),
@@ -68,6 +69,8 @@ SHOCKWAVE_SPARK_EVENTS = (
 IMPACT_RIPPLE_SECONDS = 0.24
 IMPACT_FLASH_SECONDS = 0.1
 SHARD_FADE_SECONDS = 0.54
+NEAR_MISS_STREAK_SECONDS = 0.32
+NEAR_MISS_STREAKS = ((0, 34, 0.0), (7, 22, 0.05), (13, 28, 0.02), (19, 16, 0.08))
 CLEAR_BADGE_CENTER = (132, 73)
 PERFECT_FLASH_SECONDS = 0.08
 PERFECT_PUNCH_SECONDS = 0.14
@@ -143,6 +146,8 @@ def _draw_effect(
         )
     elif feedback.event is CoinEvent.FRENZY_STARTED:
         draw_frenzy_burst(screen, feedback.position, feedback.age_seconds)
+    elif feedback.event is CoinEvent.NEAR_MISS:
+        _draw_near_miss_streaks(screen, feedback, style.bright, style.accent)
     else:
         eased = _eased(progress)
         _draw_sparks(screen, feedback, style.bright, style.accent, eased)
@@ -267,6 +272,33 @@ def _draw_decoy_dissolve(
         size = max(1, round(4 * (1 - progress)))
         ink = Color(bright if index % 3 == 0 else accent).lerp(FADE_COLOR, progress)
         rect(screen.surface, ink, Rect(x, y, size + index % 2, size))
+
+
+def _draw_near_miss_streaks(
+    screen: Canvas, feedback: CoinFeedback, bright: str, accent: str
+) -> None:
+    """Wind lines that rush past the side of the ship the decoy just missed."""
+    center_x, center_y = feedback.position
+    for index, (offset, length, delay) in enumerate(NEAR_MISS_STREAKS):
+        progress = (feedback.age_seconds - delay) / NEAR_MISS_STREAK_SECONDS
+        if not 0 <= progress < 1:
+            continue
+        eased = _eased(progress)
+        x = round(center_x + offset - 9)
+        head_y = center_y - 30 + 62 * eased
+        tail_y = head_y - length * (1 - progress)
+        base = (
+            Color(*RAINBOW_COLORS[index])
+            if feedback.rainbow
+            else Color(bright if index % 2 == 0 else accent)
+        )
+        line(
+            screen.surface,
+            base.lerp(FADE_COLOR, progress**1.5),
+            (x, round(tail_y)),
+            (x, round(head_y)),
+            2 if index == 0 else 1,
+        )
 
 
 def _draw_shockwave(
