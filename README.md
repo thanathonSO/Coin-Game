@@ -36,6 +36,9 @@
   - [ภาพและเอฟเฟกต์](#ภาพและเอฟเฟกต์)
   - [หน้าจอและงานสนับสนุน](#หน้าจอและงานสนับสนุน)
   - [ตรวจโค้ด](#ตรวจโค้ด)
+  - [วัดเวลาในเกม](#วัดเวลาในเกม)
+  - [สร้างไฟล์เล่นเกมสำหรับ Windows](#สร้างไฟล์เล่นเกมสำหรับ-windows)
+  - [ทำเอฟเฟกต์ด้วย Effekseer](#ทำเอฟเฟกต์ด้วย-effekseer)
 
 ## ตัวอย่างเกม
 
@@ -198,6 +201,7 @@ py -3.13 my_game.py
 | [`orbit_coins/graphics/`](orbit_coins/graphics/) | ภาพ แอนิเมชัน ไอคอน และเอฟเฟกต์ |
 | [`orbit_coins/screens/`](orbit_coins/screens/) | เมนู พักเกม และสรุปผล |
 | [`orbit_coins/services/`](orbit_coins/services/) | เสียง หน้าต่าง ฟอนต์ และบันทึกสถิติ |
+| [`tests/`](tests/) | ตรวจวิธีคิดคะแนน เหตุการณ์พิเศษ และการเล่นตั้งแต่เริ่มจนจบรอบ |
 
 ### กติกาและการเคลื่อนที่
 
@@ -241,11 +245,54 @@ py -3.13 my_game.py
 
 ### ตรวจโค้ด
 
+ส่วนนี้สำหรับคนแก้เกม ชุดทดสอบจะจำลองการเล่นให้เองและบอกว่ากติกายังทำงานตามที่ตั้งใจไว้หรือเปล่า
+
+| ชุดทดสอบ | ตรวจอะไร |
+| --- | --- |
+| [เลเวลและคอมโบ](tests/test_rules.py) | ขึ้นเลเวลเมื่อเก็บทองถึงเกณฑ์ และได้ตัวคูณตามจำนวนเหรียญที่เก็บติดกัน |
+| [คะแนน ชีวิต และโบนัส](tests/test_round.py) | พลาดทองหรือชนเหรียญปลอมแล้วเสียอะไร ได้ชีวิตคืนเมื่อไร และคิดโบนัสจากเหตุการณ์ยังไง |
+| [เหตุการณ์พิเศษ](tests/test_hazards.py) | มีช่วงเตือนก่อนดาวตกกับพายุเริ่ม หยุดตามเวลา และเว้นช่องให้หลบใน Comet Sweep |
+| [เริ่มเกมจนเล่นรอบใหม่](tests/test_session.py) | กด Play พักและเล่นต่อ ใช้ชีวิตครบ ดูหน้าสรุป แล้วกด Play again เพื่อเริ่มรอบใหม่ |
+| [บันทึกคะแนน](tests/test_records.py) | เกมที่แพ็กเป็นไฟล์เล่นบน Windows เขียนและอ่านคะแนนสูงสุดได้ |
+
+เปิด PowerShell ในโฟลเดอร์เกม ติดตั้งเครื่องมือจาก [`requirements-dev.txt`](requirements-dev.txt) ครั้งแรก แล้วรันชุดทดสอบ
+
+```powershell
+py -3.13 -m pip install -r requirements-dev.txt
+py -3.13 -m pytest
+```
+
+ถ้าเห็น `passed` แสดงว่ากรณีที่ตรวจผ่าน ก่อนแจกเกม ลองเปิดไฟล์ `.exe` บน Windows จริงสักรอบ เช็กเมาส์ เต็มจอ เสียง และความลื่นตอน Comet Sweep ซ้อนกับ Frenzy
+
+คำสั่งสำหรับตรวจรูปแบบและคุณภาพโค้ด
+
 ```powershell
 py -3.13 -m pip install ruff pylint
 ruff check .
 pylint my_game.py orbit_coins
 ```
+
+### วัดเวลาในเกม
+
+เปิดเกมด้วย `cProfile` เล่นฉากที่อยากตรวจ แล้วกด Quit เพื่อดูว่าเกมใช้เวลากับส่วนไหนมากที่สุด
+
+```powershell
+py -3.13 -m cProfile -s cumulative my_game.py
+```
+
+### สร้างไฟล์เล่นเกมสำหรับ Windows
+
+ติดตั้งเครื่องมือสำหรับพัฒนาก่อน แล้วใช้ [`OrbitCoins.spec`](OrbitCoins.spec) แพ็กไฟล์เกมพร้อมภาพ เสียง และฟอนต์
+
+```powershell
+py -3.13 -m PyInstaller OrbitCoins.spec
+```
+
+เปิด `dist\OrbitCoins\OrbitCoins.exe` หรือบีบอัดทั้งโฟลเดอร์ `dist\OrbitCoins` ส่งให้คนอื่นเล่น ไฟล์ที่แพ็กแล้วเก็บคะแนนสูงสุดที่ `%LOCALAPPDATA%\OrbitCoins\best_score.json`
+
+### ทำเอฟเฟกต์ด้วย Effekseer
+
+ใช้ [Effekseer](https://effekseer.github.io/en/download.html) ออกแบบประกายไฟหรือแสงระเบิด ใน **Recorder** เลือก **Export as a single image** และตั้ง **Make transparent** เป็น **Original image** สำหรับเอฟเฟกต์โปร่งใสทั่วไป แล้วนำเฟรม PNG มาเล่นด้วย Pygame ดูตัวอย่างการตั้งค่าใน [คู่มือ Recorder](https://effekseer.github.io/Helps/18x/Tool/en/ToolReference/record.html)
 
 [กลับไปสารบัญ](#สารบัญ)
 

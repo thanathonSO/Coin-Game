@@ -76,7 +76,8 @@ def _to_canvas(pos: tuple[int, int]) -> tuple[int, int]:
 def main() -> None:
     """Open the game window directly and report clean shutdowns."""
     global session
-    faulthandler.enable()
+    if sys.stderr is not None:
+        faulthandler.enable()
     mixer.pre_init(frequency=22050, size=-16, channels=2)
     init()
     loaders.set_root(__file__)

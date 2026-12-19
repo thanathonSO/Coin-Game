@@ -12,3 +12,7 @@ line-length = 88
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "B", "SIM", "ARG", "N", "UP", "C4", "RET", "RUF", "PLR0915", "C901"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib"

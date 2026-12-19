@@ -78,7 +78,10 @@ def draw_game(screen: Canvas, game: CoinGame, frame_blend: float) -> None:
     frenzy_light = (
         0.0
         if game.is_game_over
-        else frenzy_edge_strength(game.timers.frenzy_seconds_left)
+        else frenzy_edge_strength(
+            game.timers.frenzy_seconds_left,
+            visual_time - game.timers.frenzy_started_at_seconds,
+        )
     )
     draw_hazard_backdrop(screen, game, visual_time, edge_visibility=1 - frenzy_light)
     draw_frenzy_edge(screen, frenzy_light, visual_time)

@@ -52,3 +52,4 @@ class RoundTimers:
     game_over_age_seconds: float = 0.0
     level_banner_seconds: float = 0.0
     frenzy_seconds_left: float = 0.0
+    frenzy_started_at_seconds: float = 0.0

@@ -11,7 +11,11 @@ from orbit_coins.core.game import FAKE_COIN_PENALTY
 from orbit_coins.graphics.canvas import Canvas
 from orbit_coins.graphics.easing import clamp
 from orbit_coins.graphics.event_icons import EventIcon, draw_icon_label
-from orbit_coins.graphics.frenzy_effects import RAINBOW_COLORS, rainbow_label
+from orbit_coins.graphics.frenzy_effects import (
+    RAINBOW_COLORS,
+    draw_frenzy_burst,
+    rainbow_label,
+)
 from orbit_coins.graphics.palette import TEXT_OUTLINE
 from orbit_coins.graphics.shapes import circle, ellipse, line, polygon, rect
 from orbit_coins.services.typography import DISPLAY_FONT
@@ -59,7 +63,6 @@ FEEDBACK_STYLE = {
 }
 SHOCKWAVE_SPARK_EVENTS = (
     CoinEvent.COMBO_UP,
-    CoinEvent.FRENZY_STARTED,
     CoinEvent.HAZARD_CLEARED,
 )
 IMPACT_RIPPLE_SECONDS = 0.24
@@ -138,6 +141,8 @@ def _draw_effect(
         _draw_shockwave(
             screen, feedback, "#b2f4ff" if feedback.rainbow else style.bright, progress
         )
+    elif feedback.event is CoinEvent.FRENZY_STARTED:
+        draw_frenzy_burst(screen, feedback.position, feedback.age_seconds)
     else:
         eased = _eased(progress)
         _draw_sparks(screen, feedback, style.bright, style.accent, eased)

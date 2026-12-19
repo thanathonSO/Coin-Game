@@ -1,16 +1,16 @@
 """Rainbow feedback and a soft playfield edge for Frenzy."""
 
 from functools import cache, lru_cache
-from math import sin
+from math import sin, tau
 
 import numpy as np
 from pgzero import ptext
 from pygame import BLEND_ALPHA_SDL2, BLEND_RGBA_MULT, SRCALPHA, Rect, Surface
+from pygame.draw import arc
 from pygame.surfarray import pixels_alpha, pixels3d
 from pygame.transform import scale, smoothscale
 
 from orbit_coins.config import PLAYFIELD_BOTTOM, WINDOW_WIDTH
-from orbit_coins.core.game import FRENZY_SECONDS
 from orbit_coins.graphics.canvas import Canvas
 from orbit_coins.graphics.easing import smoothstep
 from orbit_coins.graphics.palette import TEXT_OUTLINE
@@ -27,11 +27,44 @@ RAINBOW_COLORS = (
 )
 EDGE_WIDTH = 46
 EDGE_PEAK_ALPHA = 54
+BURST_SECONDS = 0.46
+BURST_FRAME_COUNT = 18
+BURST_SIZE = 200
 
 
 def prepare_frenzy_effects() -> None:
-    """Cache the narrow edge strips before a player catches the rainbow coin."""
+    """Prepare the burst and edge glow before the rainbow coin appears."""
     _edge_strips()
+    _burst_frames()
+
+
+def draw_frenzy_burst(
+    screen: Canvas, center: tuple[float, float], age_seconds: float
+) -> None:
+    if 0 <= age_seconds < BURST_SECONDS:
+        frame = int(age_seconds / BURST_SECONDS * BURST_FRAME_COUNT)
+        screen.blit_hires_centered(_burst_frames()[frame], center)
+
+
+@cache
+def _burst_frames() -> tuple[Surface, ...]:
+    diameter = BURST_SIZE * RENDER_SCALE
+    frames = []
+    for index in range(BURST_FRAME_COUNT):
+        progress = (index + 1) / BURST_FRAME_COUNT
+        expansion = 1 - (1 - progress) ** 2
+        alpha = round(224 * (1 - progress**1.4))
+        surface = Surface((diameter, diameter), SRCALPHA)
+        radius = round((13 + 77 * expansion) * RENDER_SCALE)
+        ring = Rect(0, 0, radius * 2, radius * 2)
+        ring.center = surface.get_rect().center
+        for color_index, color in enumerate(RAINBOW_COLORS):
+            start = tau * (color_index / len(RAINBOW_COLORS) + progress * 0.10)
+            stop = start + tau * 0.128
+            arc(surface, (*color, alpha // 4), ring, start, stop, 5 * RENDER_SCALE)
+            arc(surface, (*color, alpha), ring, start, stop, 2 * RENDER_SCALE)
+        frames.append(surface)
+    return tuple(frames)
 
 
 @lru_cache(maxsize=96)
@@ -52,10 +85,10 @@ def rainbow_label(text: str, fontsize: int) -> Surface:
     return label
 
 
-def frenzy_edge_strength(seconds_left: float) -> float:
+def frenzy_edge_strength(seconds_left: float, age_seconds: float) -> float:
     if seconds_left <= 0:
         return 0.0
-    fade_in = smoothstep((FRENZY_SECONDS - seconds_left) / 0.32)
+    fade_in = smoothstep((age_seconds - 0.11) / 0.42)
     fade_out = smoothstep(seconds_left / 0.6)
     return fade_in * fade_out
 

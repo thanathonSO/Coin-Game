@@ -344,14 +344,18 @@ class CoinGame:
         if multiplier_rose:
             self._add_ship_feedback(CoinEvent.COMBO_UP)
         if self.drops.is_rainbow_falling:
-            self._start_frenzy()
+            self._start_frenzy(self.drops.bonus_coin.actor.pos)
         play_sound(self._bonus_sound_name(multiplier_rose))
         self.drops.clear_bonus()
         self._restore_life_on_streak_milestone()
 
-    def _start_frenzy(self) -> None:
+    def _start_frenzy(self, position: tuple[float, float]) -> None:
+        if not self.is_frenzy:
+            self.timers.frenzy_started_at_seconds = self.timers.elapsed_seconds
         self.timers.frenzy_seconds_left = FRENZY_SECONDS
-        self._add_ship_feedback(CoinEvent.FRENZY_STARTED, rainbow=True)
+        self.feedback.append(
+            CoinFeedback(CoinEvent.FRENZY_STARTED, position, rainbow=True)
+        )
 
     def _bonus_sound_name(self, multiplier_rose: bool) -> str:
         if self.drops.is_rainbow_falling:
